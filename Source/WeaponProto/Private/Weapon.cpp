@@ -35,16 +35,24 @@ void AWeapon::StartFire()
 	if (WeaponState == EWeaponState::Unoccupied)
 	{
 		WeaponState = EWeaponState::Firing;
-		Fire();
+
+
+		if (!GetWorldTimerManager().IsTimerActive(FireTimerHandle))
+		{
+			Fire();
+		}
 	}
 }
 void AWeapon::Fire()
 {
 	// 발사 (FTimer)
-	if (CurrentAmmo > 0) {
-		CurrentAmmo -= 1;
+	if (CurrentAmmo <= 0 || WeaponState != EWeaponState::Firing) {
+		StopFire();
+		return;
+	}
+	CurrentAmmo -= 1;
 
-		if (GEngine)
+	if (GEngine)
 		{
 			GEngine->AddOnScreenDebugMessage(
 				-1, 1.f, FColor::Blue, 
@@ -52,20 +60,15 @@ void AWeapon::Fire()
 			);
 		}
 
-		GetWorldTimerManager().SetTimer(FireTimerHandle, this, &ThisClass::Fire, FireRate, false);
-	}
-	else
-	{
-		StopFire();
-	}
+	GetWorldTimerManager().SetTimer(FireTimerHandle, this, &ThisClass::Fire, FireRate, false);	
 }
+
 void AWeapon::StopFire()
 {
 	// Fire 강제 종료 
 	if (WeaponState == EWeaponState::Reloading) return;
 
 	WeaponState = EWeaponState::Unoccupied;
-	GetWorldTimerManager().ClearTimer(FireTimerHandle);
 }
 
 void AWeapon::Reload()
