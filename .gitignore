@@ -1,0 +1,48 @@
+# =====================================================================
+# Unreal Engine 5 - 개발 일기 & 코드 기록용 .gitignore
+# =====================================================================
+
+# 1. 언리얼 엔진 자동 생성 폴더 (가장 무겁고 불필요한 폴더들)
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+
+# 2. 플러그인 내부의 빌드/캐시 데이터 (추후 플러그인 사용 시 대비)
+Plugins/*/Binaries/
+Plugins/*/Intermediate/
+Plugins/*/Saved/
+
+# 3. Visual Studio / IDE 캐시 및 자동 생성 솔루션 파일
+.vs/
+.vscode/
+.idea/
+*.VC.db
+*.VC.VC.opendb
+*.opensdf
+*.opendb
+*.sdf
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.sln
+*.slnx
+*.vsconfig
+*.vcxproj
+*.vcxproj.filters
+*.vcxproj.user
+
+# 4. 언리얼 에셋/콘텐츠 폴더 (순수 C++ 코드와 개발 노트만 남기기 위해 제외)
+# ※ 만약 직접 만든 블루프린트(Content/Weapon 등)도 백업하고 싶다면 아래 Content/ 줄 앞에 #을 붙여 주석 처리하세요.
+Content/
+
+# 5. Obsidian(Notes) 개인 워크스페이스 캐시 (마크다운 노트는 올라가고 창 배치 캐시만 제외)
+Notes/.obsidian/workspace.json
+Notes/.obsidian/workspace-mobile.json
+
+# 6. OS 임시 파일
+.DS_Store
+Thumbs.db
+Desktop.ini
