@@ -52,6 +52,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Weapon|Stats")
 	float ReloadTime = 1.f;
 
+	UPROPERTY(EditAnywhere, Category = "Weapon|Stats")
+	float Damage = 30.f;
+
 	UPROPERTY(VisibleInstanceOnly)
 	int32 CurrentAmmo = 0;
 

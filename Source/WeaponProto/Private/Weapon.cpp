@@ -3,9 +3,9 @@
 
 #include "Weapon.h"
 #include "Components/StaticMeshComponent.h"
-#include "Kismet/KismetMathLibrary.h"
 #include "TimerManager.h"
 #include "DrawDebugHelpers.h"
+#include "Interfaces/Damageable.h"
 #include "Engine/World.h"
 
 AWeapon::AWeapon()
@@ -130,7 +130,7 @@ void AWeapon::FinishReload()
 
 void AWeapon::LineTrace()
 {
-	const APawn* WeaponOwner = Cast<APawn>(GetOwner());
+	APawn* WeaponOwner = Cast<APawn>(GetOwner());
 	const UWorld* World = GetWorld();
 	if (!IsValid(WeaponOwner) || !IsValid(World)) return; 
 	
@@ -184,6 +184,16 @@ void AWeapon::LineTrace()
 		QueryParams,
 		FCollisionResponseParams::DefaultResponseParam
 	);
+
+	IDamageable* Damageable = Cast<IDamageable>(HitResult.GetActor());
+	FDamageInfo DamageInfo;
+	DamageInfo.Damage = Damage;
+	DamageInfo.Instigator = WeaponOwner;
+	DamageInfo.DamageCauser = this;
+	if (Damageable)
+	{
+		Damageable->Hit(DamageInfo);
+	}
 
 	/* Debug */
 	DrawDebugLine
