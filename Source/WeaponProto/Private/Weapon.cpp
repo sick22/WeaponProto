@@ -130,19 +130,24 @@ void AWeapon::FinishReload()
 
 void AWeapon::LineTrace()
 {
-	APawn* WeaponOwner = Cast<APawn>(GetOwner());
-	UWorld* World = GetWorld();
-	if (!IsValid(WeaponOwner) && !IsValid(World)) return; 
+	const APawn* WeaponOwner = Cast<APawn>(GetOwner());
+	const UWorld* World = GetWorld();
+	if (!IsValid(WeaponOwner) || !IsValid(World)) return; 
 	
-
 	//Get Target Point
 	FVector EyesViewPoint;
 	FVector TargetPoint;
 	FRotator CameraRotation;
-	WeaponOwner->GetController()->GetPlayerViewPoint(EyesViewPoint, CameraRotation);
+
+	AController* OwnerController = WeaponOwner->GetController();
+	if (!IsValid(OwnerController)) return;
+	
+	//Camera Location
+	OwnerController->GetPlayerViewPoint(EyesViewPoint, CameraRotation);
 	FVector Forward = CameraRotation.Vector();
 	TargetPoint = EyesViewPoint + Forward * TraceDistance;
-
+	
+	// LineTrace Params
 	FHitResult TargetResult;
 	FCollisionQueryParams QueryParams;
 	QueryParams.AddIgnoredActor(WeaponOwner);
@@ -161,36 +166,36 @@ void AWeapon::LineTrace()
 
 	//Muzzle Point to Target Point
 	FVector MuzzlePointLocation = MuzzlePoint->GetComponentLocation();
-	FRotator MuzzlePointRotation = MuzzlePoint->GetComponentRotation();
-	FVector MuzzleDirection = UKismetMathLibrary::GetForwardVector(MuzzlePointRotation);
-	FVector End = TargetResult.ImpactPoint + MuzzleDirection * 1.1f;
-	FHitResult HitResult;
+	FVector AimPoint = bTarget ? TargetResult.ImpactPoint : TargetPoint;
 
-	if (!bTarget)
-	{
-		End = TargetPoint;
-	}
+	//Debug
+	DrawDebugCircle(World, AimPoint, 30.f, 32, FColor::Orange, false, 5.f);
+
+	FVector ShootDirection = (AimPoint - MuzzlePointLocation).GetSafeNormal();
+	AimPoint += (ShootDirection * 10.f);
+	FHitResult HitResult;
 
 	const bool bHit = World->LineTraceSingleByChannel
 	(
 		HitResult,
 		MuzzlePointLocation,
-		End,
+		AimPoint,
 		ECollisionChannel::ECC_Visibility,
 		QueryParams,
 		FCollisionResponseParams::DefaultResponseParam
 	);
 
-	if (bHit)
-	{
-		DrawDebugLine
-		(
-			World,
-			MuzzlePointLocation,
-			(bHit ? HitResult.ImpactPoint : End),
-			FColor::Green,
-			true,
-			5.f
-		);
-	}
+	/* Debug */
+	DrawDebugLine
+	(
+		World,
+		MuzzlePointLocation,
+		(bHit ? HitResult.ImpactPoint : AimPoint),
+		FColor::Green,
+		false,
+		5.f
+	);
+	DrawDebugCircle(World, (bHit ? HitResult.ImpactPoint : AimPoint), 15.f, 32, FColor::Green, false, 5.f);
+
+	
 }

@@ -61,5 +61,5 @@ protected:
 
 	/*LineTrace*/
 	UPROPERTY(EditAnywhere, Category = "Weapon|Stats")
-	float TraceDistance = 1000.f;
+	float TraceDistance = 5000.f;
 };
