@@ -25,6 +25,10 @@ protected:
 	virtual void BeginPlay() override;
 	void Fire();
 	void FinishReload();
+	void LineTrace();
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<USceneComponent> WeaponRoot;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UStaticMeshComponent> WeaponMesh;
@@ -32,6 +36,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<USceneComponent> MuzzlePoint;
 
+	/*Fire & Reload*/
 	UPROPERTY(VisibleAnywhere, Category = "Weapon|State")
 	EWeaponState WeaponState = EWeaponState::Unoccupied;
 
@@ -54,5 +59,7 @@ protected:
 
 	FTimerHandle ReloadTimerHandle;
 
-
+	/*LineTrace*/
+	UPROPERTY(EditAnywhere, Category = "Weapon|Stats")
+	float TraceDistance = 1000.f;
 };

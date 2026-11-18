@@ -37,6 +37,7 @@ void UCombatComponent::SetupInputComponent(UEnhancedInputComponent* EnhancedInpu
 void UCombatComponent::StartFire()
 {
 	UE_LOG(LogTemp, Warning, TEXT("Start Fire"));
+	if (!IsValid(CurrentWeapon)) return;
 	CurrentWeapon->StartFire();
 }
 

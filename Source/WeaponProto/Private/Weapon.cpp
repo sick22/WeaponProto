@@ -3,14 +3,20 @@
 
 #include "Weapon.h"
 #include "Components/StaticMeshComponent.h"
+#include "Kismet/KismetMathLibrary.h"
 #include "TimerManager.h"
+#include "DrawDebugHelpers.h"
+#include "Engine/World.h"
 
 AWeapon::AWeapon()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
+	WeaponRoot = CreateDefaultSubobject<USceneComponent>(TEXT("WeaponRoot"));
+	SetRootComponent(WeaponRoot);
+
 	WeaponMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("WeaponMesh"));
-	SetRootComponent(WeaponMesh);
+	WeaponMesh->SetupAttachment(WeaponRoot);
 	MuzzlePoint = CreateDefaultSubobject<USceneComponent>(TEXT("MuzzlePoint"));
 	MuzzlePoint->SetupAttachment(WeaponMesh);
 
@@ -52,6 +58,7 @@ void AWeapon::Fire()
 	}
 	CurrentAmmo -= 1;
 
+	LineTrace();
 	if (GEngine)
 		{
 			GEngine->AddOnScreenDebugMessage(
@@ -119,4 +126,71 @@ void AWeapon::FinishReload()
 		}
 	}
 	WeaponState = EWeaponState::Unoccupied;
+}
+
+void AWeapon::LineTrace()
+{
+	APawn* WeaponOwner = Cast<APawn>(GetOwner());
+	UWorld* World = GetWorld();
+	if (!IsValid(WeaponOwner) && !IsValid(World)) return; 
+	
+
+	//Get Target Point
+	FVector EyesViewPoint;
+	FVector TargetPoint;
+	FRotator CameraRotation;
+	WeaponOwner->GetController()->GetPlayerViewPoint(EyesViewPoint, CameraRotation);
+	FVector Forward = CameraRotation.Vector();
+	TargetPoint = EyesViewPoint + Forward * TraceDistance;
+
+	FHitResult TargetResult;
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(WeaponOwner);
+	QueryParams.AddIgnoredActor(this);
+
+	const bool bTarget = World->LineTraceSingleByChannel
+	(
+		TargetResult,
+		EyesViewPoint,
+		TargetPoint,
+		ECollisionChannel::ECC_Visibility,
+		QueryParams,
+		FCollisionResponseParams::DefaultResponseParam
+	);
+	
+
+	//Muzzle Point to Target Point
+	FVector MuzzlePointLocation = MuzzlePoint->GetComponentLocation();
+	FRotator MuzzlePointRotation = MuzzlePoint->GetComponentRotation();
+	FVector MuzzleDirection = UKismetMathLibrary::GetForwardVector(MuzzlePointRotation);
+	FVector End = TargetResult.ImpactPoint + MuzzleDirection * 1.1f;
+	FHitResult HitResult;
+
+	if (!bTarget)
+	{
+		End = TargetPoint;
+	}
+
+	const bool bHit = World->LineTraceSingleByChannel
+	(
+		HitResult,
+		MuzzlePointLocation,
+		End,
+		ECollisionChannel::ECC_Visibility,
+		QueryParams,
+		FCollisionResponseParams::DefaultResponseParam
+	);
+
+	if (bHit)
+	{
+		DrawDebugLine
+		(
+			World,
+			MuzzlePointLocation,
+			(bHit ? HitResult.ImpactPoint : End),
+			FColor::Green,
+			true,
+			5.f
+		);
+	}
 }
