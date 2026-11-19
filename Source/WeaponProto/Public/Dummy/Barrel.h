@@ -3,46 +3,31 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameFramework/Actor.h"
-#include "Interfaces/HitInterface.h"
+#include "Dummy/Dummy.h"
 #include "Barrel.generated.h"
 
-class USceneComponent;
-class UStaticMeshComponent;
-
 UCLASS()
-class WEAPONPROTO_API ABarrel : public AActor, public IHitInterface
+class WEAPONPROTO_API ABarrel : public ADummy
 {
 	GENERATED_BODY()
 	
 public:	
 	ABarrel();
-	virtual void Hit(const FDamageInfo& DamageInfo) override;
 
 protected:
 	virtual void BeginPlay() override;
-	void Boom(const FDamageInfo& DamageInfo);
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<USceneComponent> BarrelRoot;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<UStaticMeshComponent> BarrelMesh;
+	void Explode(const FDamageInfo& DamageInfo);
 	
 	UPROPERTY(EditAnywhere, Category = "Stats")
-	float DamageRadius = 500.f;
+	float ExplosionRadius = 500.f;
 
 	UPROPERTY(EditAnywhere, Category = "Stats")
-	float BaseDamage = 50.f;
+	float ExplosionDamage = 50.f;
 
 	UPROPERTY(EditAnywhere, Category = "Stats")
-	float TriggerDamage = 20.f;
+	float ExplodeDelay = 2.f;
 
-	UPROPERTY(EditAnywhere, Category = "Stats")
-	float ExploreDelay = 2.f;
+	FTimerHandle ExplodeTimerHandle;
 
-	bool bExplore = true;
-
-	FTimerHandle ExploreTimerHandle;
-
+	virtual void Death(const FDamageInfo& DamageInfo) override;
 };

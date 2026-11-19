@@ -2,83 +2,77 @@
 
 
 #include "Dummy/Barrel.h"
-#include "Components/StaticMeshComponent.h"
-#include "Components/SceneComponent.h"
 #include "Engine/OverlapResult.h"
 #include "Engine/World.h"
-#include "Kismet/KismetSystemLibrary.h"
 #include "DrawDebugHelpers.h"
 #include "TimerManager.h"
-
 
 ABarrel::ABarrel()
 {
 	PrimaryActorTick.bCanEverTick = false;
-
-	BarrelRoot = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
-	SetRootComponent(BarrelRoot);
-	BarrelMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("BarrelMesh"));
-	BarrelMesh->SetupAttachment(BarrelRoot);
-
 }
 
 void ABarrel::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
 }
 
-void ABarrel::Hit(const FDamageInfo& DamageInfo)
-{
-	if (DamageInfo.Damage > TriggerDamage && bExplore == true)
-	{
-		bExplore = false;
-		GetWorldTimerManager().SetTimer
-		(
-			ExploreTimerHandle,
-			[this, DamageInfo]() 
-			{
-				Boom(DamageInfo);
-			}, 
-			ExploreDelay, false
-		);
-	}
-}
 
-void ABarrel::Boom(const FDamageInfo& DamageInfo)
+
+void ABarrel::Explode(const FDamageInfo& DamageInfo)
 {
+	UWorld* World = GetWorld();
 	
+	if (!IsValid(World)) return;
+
 	TArray<FOverlapResult> OutOverlaps;
 	FCollisionQueryParams Params;
 	Params.AddIgnoredActor(this);
 
-	GetWorld()->OverlapMultiByChannel
+	World->OverlapMultiByChannel
 	(
 		OutOverlaps,
 		GetActorLocation(),
 		FQuat::Identity,
 		ECollisionChannel::ECC_Visibility,
-		FCollisionShape::MakeSphere(DamageRadius),
+		FCollisionShape::MakeSphere(ExplosionRadius),
 		Params
 	);
-	
-	DrawDebugSphere(GetWorld(), GetActorLocation(), DamageRadius, 32 , FColor::Purple, false, 5.f);
 
-	//중복 제거 및 인터페이스 전송
+	DrawDebugSphere(World, GetActorLocation(), ExplosionRadius, 32, FColor::Purple, false, 5.f);
+
 	FDamageInfo NewDamageInfo;
-	NewDamageInfo.Damage = BaseDamage;
+	NewDamageInfo.Damage = ExplosionDamage;
 	NewDamageInfo.Instigator = DamageInfo.Instigator;
 	NewDamageInfo.DamageCauser = this;
 
+	TSet<AActor*> DamagedActors;
 	for (const FOverlapResult& Result : OutOverlaps)
 	{
 		AActor* HitActor = Result.GetActor();
-	
+		if (!IsValid(HitActor) || DamagedActors.Contains(HitActor)) continue;
+
 		if (IHitInterface* HitInterface = Cast<IHitInterface>(HitActor))
 		{
+			DamagedActors.Add(HitActor);
 			HitInterface->Hit(NewDamageInfo);
 		}
 	}
 
 	Destroy();
+}
+
+void ABarrel::Death(const FDamageInfo& DamageInfo)
+{
+	GetWorldTimerManager().SetTimer
+	(
+		ExplodeTimerHandle,
+		[this, DamageInfo]()
+		{
+			Explode(DamageInfo);
+		},
+		ExplodeDelay,
+		false
+	);
 }

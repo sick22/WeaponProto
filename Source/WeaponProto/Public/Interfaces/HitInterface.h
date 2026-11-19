@@ -11,6 +11,8 @@ struct FDamageInfo
 {
 	GENERATED_BODY()
 
+public:
+
 	float Damage = 0.f;
 	UPROPERTY()
 	TObjectPtr<AActor> DamageCauser;

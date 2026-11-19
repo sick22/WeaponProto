@@ -9,6 +9,7 @@
 
 class USceneComponent;
 class UStaticMeshComponent;
+class UHealthComponent;
 
 UCLASS()
 class WEAPONPROTO_API ADummy : public AActor, public IHitInterface
@@ -22,9 +23,15 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<USceneComponent> DummyRoot;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<USceneComponent> SceneRoot;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<UStaticMeshComponent> DummyMesh;
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Components")
+	TObjectPtr<UStaticMeshComponent> MeshComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Health")
+	TObjectPtr<UHealthComponent> HealthComponent;
+
+	UFUNCTION()
+	virtual void Death(const FDamageInfo& DamageInfo);
 };
