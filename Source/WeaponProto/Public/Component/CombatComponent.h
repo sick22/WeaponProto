@@ -11,6 +11,7 @@ class ACharacter;
 class UEnhancedInputComponent;
 class UInputAction;
 class UWeaponWidget;
+class UWeaponData;
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class WEAPONPROTO_API UCombatComponent : public UActorComponent
@@ -31,7 +32,17 @@ protected:
 
 	void Reload();
 
-	void Swap();
+	void WeaponSwap();
+
+	void OnWeaponChangedAdd();
+
+	void OnWeaponChangedRemove();
+
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Data")
+	TArray<TObjectPtr<UWeaponData>> WeaponDataList;
+
+	UPROPERTY(VisibleInstanceOnly)
+	TArray<TObjectPtr<AWeapon>> WeaponInventory;
 
 	UPROPERTY()
 	TObjectPtr<ACharacter> OwningCharacter;
@@ -56,7 +67,11 @@ protected:
 
 	void SetupHUD();
 private:
-	void SpawnWeapon();
+	AWeapon* SpawnWeapon() const;
+
+	void SpawnInventory();
+
+	void Equip();
 
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon")
 	TSubclassOf<AWeapon> WeaponClass;
@@ -64,4 +79,6 @@ private:
 	UPROPERTY(EditDefaultsOnly, Category = "HUD")
 	TSubclassOf<UWeaponWidget> HUDWidgetClass;
 
+	UPROPERTY()
+	int32 WeaponNum = 0;
 };

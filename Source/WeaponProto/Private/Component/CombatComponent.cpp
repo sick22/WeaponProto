@@ -6,6 +6,7 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "HUD/WeaponWidget.h"
+#include "Data/WeaponData.h"
 #include "Weapon.h"
 
 UCombatComponent::UCombatComponent()
@@ -21,7 +22,7 @@ void UCombatComponent::BeginPlay()
 
 	if (OwningCharacter = Cast<ACharacter>(GetOwner()))
 	{
-		SpawnWeapon();
+		SpawnInventory();
 		SetupHUD();
 	}
 	
@@ -33,6 +34,7 @@ void UCombatComponent::SetupInputComponent(UEnhancedInputComponent* EnhancedInpu
 	EnhancedInput->BindAction(FireAction, ETriggerEvent::Started,this, &ThisClass::StartFire);
 	EnhancedInput->BindAction(FireAction, ETriggerEvent::Completed,this, &ThisClass::StopFire);
 	EnhancedInput->BindAction(ReloadAction, ETriggerEvent::Started, this, &ThisClass::Reload);
+	EnhancedInput->BindAction(SwapAction, ETriggerEvent::Started, this, &ThisClass::WeaponSwap);
 }
 
 void UCombatComponent::StartFire()
@@ -53,27 +55,76 @@ void UCombatComponent::Reload()
 	CurrentWeapon->Reload();
 }
 
-void UCombatComponent::SpawnWeapon()
+void UCombatComponent::WeaponSwap()
 {
-	if (UWorld* World = GetWorld())
+	if (WeaponDataList.Num() <= 1) return;
+
+	if (!IsValid(WeaponWidget) || !IsValid(CurrentWeapon)) return;
+
+	CurrentWeapon->WeaponSwap();
+
+	OnWeaponChangedRemove();
+	Equip();
+	OnWeaponChangedAdd();
+}
+
+void UCombatComponent::OnWeaponChangedAdd()
+{
+	CurrentWeapon->OnAmmoChanged.AddDynamic(WeaponWidget, &UWeaponWidget::OnAmmoChanged);
+	CurrentWeapon->OnReload.AddDynamic(WeaponWidget, &UWeaponWidget::OnReloading);
+
+	CurrentWeapon->BroadcastAmmoChanged();
+	CurrentWeapon->BroadcastStateChanged();
+}
+
+void UCombatComponent::OnWeaponChangedRemove()
+{
+	CurrentWeapon->OnAmmoChanged.RemoveDynamic(WeaponWidget, &UWeaponWidget::OnAmmoChanged);
+	CurrentWeapon->OnReload.RemoveDynamic(WeaponWidget, &UWeaponWidget::OnReloading);
+	CurrentWeapon->SetActorHiddenInGame(true);
+}
+
+AWeapon* UCombatComponent::SpawnWeapon() const
+{
+	if (UWorld* World = GetWorld(); IsValid(WeaponClass))
 	{
-		if (IsValid(WeaponClass))
-		{
-			FActorSpawnParameters SpawnParams;
-			SpawnParams.Owner = OwningCharacter.Get();
-			SpawnParams.Instigator = OwningCharacter.Get();
-			SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-			CurrentWeapon = World->SpawnActor<AWeapon>(WeaponClass, SpawnParams);
-			if (IsValid(CurrentWeapon))
-			{
-				CurrentWeapon->AttachToComponent
-				(
-					OwningCharacter->GetMesh(),
-					FAttachmentTransformRules::SnapToTargetNotIncludingScale,
-					WeaponSocketName
-				);
-			}
-		}
+		FActorSpawnParameters SpawnParams;
+		SpawnParams.Owner = OwningCharacter.Get();
+		SpawnParams.Instigator = OwningCharacter.Get();
+		SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+		
+		return World->SpawnActor<AWeapon>(WeaponClass, SpawnParams);
+	}
+	return nullptr;
+}
+
+void UCombatComponent::SpawnInventory()
+{
+	for (UWeaponData* Data : WeaponDataList)
+	{
+		AWeapon* Weapon = SpawnWeapon();
+		if (!IsValid(Weapon)) continue;
+		Weapon->SetActorHiddenInGame(true);
+		Weapon->InitWeaponData(Data);
+		WeaponInventory.AddUnique(Weapon);
+		Weapon->AttachToComponent
+		(
+			OwningCharacter->GetMesh(),
+			FAttachmentTransformRules::SnapToTargetNotIncludingScale,
+			WeaponSocketName
+		);
+	}
+	Equip();
+}
+
+void UCombatComponent::Equip()
+{
+	if (!WeaponInventory.IsValidIndex(WeaponNum)) return;
+	CurrentWeapon = WeaponInventory[WeaponNum];
+	if (IsValid(CurrentWeapon))
+	{
+		WeaponNum = (WeaponNum + 1) % WeaponInventory.Num();
+		CurrentWeapon->SetActorHiddenInGame(false);
 	}
 }
 
@@ -85,10 +136,6 @@ void UCombatComponent::SetupHUD()
 	if (IsValid(WeaponWidget)) 
 	{
 		WeaponWidget->AddToViewport();
-		CurrentWeapon->OnAmmoChanged.AddDynamic(WeaponWidget, &UWeaponWidget::OnAmmoChanged);
-		CurrentWeapon->OnReload.AddDynamic(WeaponWidget, &UWeaponWidget::OnReloading);
-
-		CurrentWeapon->BroadcastAmmoChanged();
-		CurrentWeapon->BroadcastStateChanged();
+		OnWeaponChangedAdd();
 	}
 }

@@ -30,14 +30,18 @@ void AWeapon::BeginPlay()
 {
 	Super::BeginPlay();
 	
+}
+
+void AWeapon::InitWeaponData(UWeaponData* InData)
+{
+	if (!IsValid(InData)) return;
+	WeaponData = InData;
 	if (IsValid(WeaponData))
 	{
 		CurrentAmmo = WeaponData->MaxAmmo;
 		ReserveAmmo = WeaponData->ReserveAmmo;
 	}
 }
-
-
 
 void AWeapon::StartFire()
 {
@@ -102,8 +106,15 @@ void AWeapon::Reload()
 	}
 }
 
+void AWeapon::WeaponSwap()
+{
+	WeaponState = EWeaponState::Unoccupied;
+	GetWorldTimerManager().ClearTimer(ReloadTimerHandle);
+}
+
 void AWeapon::FinishReload()
 {
+	if (WeaponState != EWeaponState::Reloading) return;
 	int32 TempAmmo = WeaponData->MaxAmmo - CurrentAmmo;
 
 	CurrentAmmo += FMath::Min(TempAmmo, ReserveAmmo);

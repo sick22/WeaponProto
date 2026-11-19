@@ -24,7 +24,8 @@ public:
 	void StartFire();
 	void StopFire();
 	void Reload();
-
+	void WeaponSwap();
+	void InitWeaponData(UWeaponData* InData);
 	//Delegate
 	UPROPERTY(BlueprintAssignable)
 	FAmmoChanged OnAmmoChanged;
