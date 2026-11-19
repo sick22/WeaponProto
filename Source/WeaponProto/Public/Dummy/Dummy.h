@@ -4,14 +4,14 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "Interfaces/Damageable.h"
+#include "Interfaces/HitInterface.h"
 #include "Dummy.generated.h"
 
 class USceneComponent;
 class UStaticMeshComponent;
 
 UCLASS()
-class WEAPONPROTO_API ADummy : public AActor, public IDamageable
+class WEAPONPROTO_API ADummy : public AActor, public IHitInterface
 {
 	GENERATED_BODY()
 	

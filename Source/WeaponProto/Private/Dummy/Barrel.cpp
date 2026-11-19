@@ -30,10 +30,6 @@ void ABarrel::BeginPlay()
 
 void ABarrel::Hit(const FDamageInfo& DamageInfo)
 {
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 2.f, FColor::Black, FString::Printf(TEXT("Barrel : %f"), DamageInfo.Damage));
-	}
 	if (DamageInfo.Damage > TriggerDamage && bExplore == true)
 	{
 		bExplore = false;
@@ -68,7 +64,7 @@ void ABarrel::Boom(const FDamageInfo& DamageInfo)
 	
 	DrawDebugSphere(GetWorld(), GetActorLocation(), DamageRadius, 32 , FColor::Purple, false, 5.f);
 
-	//¡ﬂ∫π ¡¶∞≈ π◊ ¿Œ≈Õ∆‰¿ÃΩ∫ ¿¸º€
+	//Ï§ëÎ≥µ Ï†úÍ±∞ Î∞è Ïù∏ÌÑ∞ÌéòÏù¥Ïä§ Ï†ÑÏÜ°
 	FDamageInfo NewDamageInfo;
 	NewDamageInfo.Damage = BaseDamage;
 	NewDamageInfo.Instigator = DamageInfo.Instigator;
@@ -77,10 +73,12 @@ void ABarrel::Boom(const FDamageInfo& DamageInfo)
 	for (const FOverlapResult& Result : OutOverlaps)
 	{
 		AActor* HitActor = Result.GetActor();
-		IDamageable* Damageable = Cast<IDamageable>(HitActor);
-		if (Damageable)
+	
+		if (IHitInterface* HitInterface = Cast<IHitInterface>(HitActor))
 		{
-			Damageable->Hit(NewDamageInfo);
+			HitInterface->Hit(NewDamageInfo);
 		}
 	}
+
+	Destroy();
 }

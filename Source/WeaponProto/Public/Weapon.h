@@ -7,7 +7,11 @@
 #include "WeaponTypes.h"
 #include "Weapon.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FAmmoChanged, int32, CurrentAmmo, int32, ReserveAmmo);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAmmoReload, EWeaponState, WeaponState);
+
 struct FTimerHandle;
+class UWeaponData;
 
 UCLASS()
 class WEAPONPROTO_API AWeapon : public AActor
@@ -20,6 +24,16 @@ public:
 	void StartFire();
 	void StopFire();
 	void Reload();
+
+	//Delegate
+	UPROPERTY(BlueprintAssignable)
+	FAmmoChanged OnAmmoChanged;
+	
+	UPROPERTY(BlueprintAssignable)
+	FAmmoReload OnReload;
+
+	FORCEINLINE void BroadcastAmmoChanged() const { OnAmmoChanged.Broadcast(CurrentAmmo, ReserveAmmo); }
+	FORCEINLINE void BroadcastStateChanged() const { OnReload.Broadcast(WeaponState); }
 
 protected:
 	virtual void BeginPlay() override;
@@ -36,24 +50,15 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<USceneComponent> MuzzlePoint;
 
+	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Data")
+	TObjectPtr<UWeaponData> WeaponData;
+
 	/*Fire & Reload*/
 	UPROPERTY(VisibleAnywhere, Category = "Weapon|State")
 	EWeaponState WeaponState = EWeaponState::Unoccupied;
 
 	UPROPERTY(EditAnywhere, Category = "Weapon|Stats")
-	int32 MaxAmmo = 20;
-
-	UPROPERTY(EditAnywhere, Category = "Weapon|Stats")
 	int32 ReserveAmmo = 100;
-
-	UPROPERTY(EditAnywhere, Category = "Weapon|Stats")
-	float FireRate = 0.2f;
-
-	UPROPERTY(EditAnywhere, Category = "Weapon|Stats")
-	float ReloadTime = 1.f;
-
-	UPROPERTY(EditAnywhere, Category = "Weapon|Stats")
-	float Damage = 30.f;
 
 	UPROPERTY(VisibleInstanceOnly)
 	int32 CurrentAmmo = 0;
@@ -61,8 +66,4 @@ protected:
 	FTimerHandle FireTimerHandle;
 
 	FTimerHandle ReloadTimerHandle;
-
-	/*LineTrace*/
-	UPROPERTY(EditAnywhere, Category = "Weapon|Stats")
-	float TraceDistance = 5000.f;
 };

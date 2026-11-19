@@ -5,8 +5,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "TimerManager.h"
 #include "DrawDebugHelpers.h"
-#include "Interfaces/Damageable.h"
+#include "Interfaces/HitInterface.h"
 #include "Engine/World.h"
+#include "Data/WeaponData.h"
 
 AWeapon::AWeapon()
 {
@@ -29,15 +30,18 @@ void AWeapon::BeginPlay()
 {
 	Super::BeginPlay();
 	
-	CurrentAmmo = MaxAmmo;
-
+	if (IsValid(WeaponData))
+	{
+		CurrentAmmo = WeaponData->MaxAmmo;
+		ReserveAmmo = WeaponData->ReserveAmmo;
+	}
 }
 
 
 
 void AWeapon::StartFire()
 {
-	// πﬂªÁ ∞°¥…«—¡ˆ √º≈©
+	// Î∞úÏÇ¨ Í∞ÄÎä•ÌïúÏßÄ Ï≤¥ÌÅ¨
 	if (WeaponState == EWeaponState::Unoccupied)
 	{
 		WeaponState = EWeaponState::Firing;
@@ -51,12 +55,13 @@ void AWeapon::StartFire()
 }
 void AWeapon::Fire()
 {
-	// πﬂªÁ (FTimer)
+	// Î∞úÏÇ¨ (FTimer)
 	if (CurrentAmmo <= 0 || WeaponState != EWeaponState::Firing) {
 		StopFire();
 		return;
 	}
 	CurrentAmmo -= 1;
+	OnAmmoChanged.Broadcast(CurrentAmmo, ReserveAmmo);
 
 	LineTrace();
 	if (GEngine)
@@ -67,12 +72,12 @@ void AWeapon::Fire()
 			);
 		}
 
-	GetWorldTimerManager().SetTimer(FireTimerHandle, this, &ThisClass::Fire, FireRate, false);	
+	GetWorldTimerManager().SetTimer(FireTimerHandle, this, &ThisClass::Fire, WeaponData->FireRate, false);	
 }
 
 void AWeapon::StopFire()
 {
-	// Fire ∞≠¡¶ ¡æ∑· 
+	// Fire Í∞ïÏ†ú Ï¢ÖÎ£å 
 	if (WeaponState == EWeaponState::Reloading) return;
 
 	WeaponState = EWeaponState::Unoccupied;
@@ -80,10 +85,11 @@ void AWeapon::StopFire()
 
 void AWeapon::Reload()
 {
-	if (ReserveAmmo > 0 && WeaponState != EWeaponState::Reloading && CurrentAmmo != MaxAmmo)
+	if (ReserveAmmo > 0 && WeaponState != EWeaponState::Reloading && CurrentAmmo != WeaponData->MaxAmmo)
 	{
 		StopFire();
 		WeaponState = EWeaponState::Reloading;
+		OnReload.Broadcast(WeaponState);
 		if (GEngine)
 		{
 			GEngine->AddOnScreenDebugMessage
@@ -92,40 +98,20 @@ void AWeapon::Reload()
 				TEXT("Reloading")
 			);
 		}
-		GetWorldTimerManager().SetTimer(ReloadTimerHandle, this, &ThisClass::FinishReload, ReloadTime, false);
+		GetWorldTimerManager().SetTimer(ReloadTimerHandle, this, &ThisClass::FinishReload, WeaponData->ReloadTime, false);
 	}
 }
 
 void AWeapon::FinishReload()
 {
-	int32 TempAmmo = MaxAmmo - CurrentAmmo;
-	if (ReserveAmmo < TempAmmo)
-	{
-		CurrentAmmo += ReserveAmmo;
-		ReserveAmmo = 0;
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage
-			(
-				-1, 2.f, FColor::Red,
-				FString::Printf(TEXT("Last Reloading %d : %d"), CurrentAmmo, ReserveAmmo)
-			);
-		}
-	}
-	else
-	{
-		CurrentAmmo += TempAmmo;
-		ReserveAmmo -= TempAmmo;
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage
-			(
-				-1, 2.f, FColor::Orange, 
-				FString::Printf(TEXT("Reloading %d : %d"),CurrentAmmo, ReserveAmmo)
-			);
-		}
-	}
+	int32 TempAmmo = WeaponData->MaxAmmo - CurrentAmmo;
+
+	CurrentAmmo += FMath::Min(TempAmmo, ReserveAmmo);
+	ReserveAmmo -= FMath::Min(TempAmmo, ReserveAmmo);
+	OnAmmoChanged.Broadcast(CurrentAmmo, ReserveAmmo);
+
 	WeaponState = EWeaponState::Unoccupied;
+	OnReload.Broadcast(WeaponState);
 }
 
 void AWeapon::LineTrace()
@@ -136,7 +122,7 @@ void AWeapon::LineTrace()
 	
 	//Get Target Point
 	FVector EyesViewPoint;
-	FVector TargetPoint;
+	FVector AimPoint;
 	FRotator CameraRotation;
 
 	AController* OwnerController = WeaponOwner->GetController();
@@ -145,19 +131,19 @@ void AWeapon::LineTrace()
 	//Camera Location
 	OwnerController->GetPlayerViewPoint(EyesViewPoint, CameraRotation);
 	FVector Forward = CameraRotation.Vector();
-	TargetPoint = EyesViewPoint + Forward * TraceDistance;
+	AimPoint = EyesViewPoint + Forward * WeaponData->TraceDistance;
 	
 	// LineTrace Params
-	FHitResult TargetResult;
+	FHitResult AimResult;
 	FCollisionQueryParams QueryParams;
 	QueryParams.AddIgnoredActor(WeaponOwner);
 	QueryParams.AddIgnoredActor(this);
 
 	const bool bTarget = World->LineTraceSingleByChannel
 	(
-		TargetResult,
+		AimResult,
 		EyesViewPoint,
-		TargetPoint,
+		AimPoint,
 		ECollisionChannel::ECC_Visibility,
 		QueryParams,
 		FCollisionResponseParams::DefaultResponseParam
@@ -166,33 +152,33 @@ void AWeapon::LineTrace()
 
 	//Muzzle Point to Target Point
 	FVector MuzzlePointLocation = MuzzlePoint->GetComponentLocation();
-	FVector AimPoint = bTarget ? TargetResult.ImpactPoint : TargetPoint;
+	FVector HitPoint = bTarget ? AimResult.ImpactPoint : AimPoint;
 
 	//Debug
-	DrawDebugCircle(World, AimPoint, 30.f, 32, FColor::Orange, false, 5.f);
+	DrawDebugCircle(World, HitPoint, 30.f, 32, FColor::Orange, false, 5.f);
 
-	FVector ShootDirection = (AimPoint - MuzzlePointLocation).GetSafeNormal();
-	AimPoint += (ShootDirection * 10.f);
+	FVector ShootDirection = (HitPoint - MuzzlePointLocation).GetSafeNormal();
+	HitPoint += (ShootDirection * 10.f);
 	FHitResult HitResult;
 
 	const bool bHit = World->LineTraceSingleByChannel
 	(
 		HitResult,
 		MuzzlePointLocation,
-		AimPoint,
+		HitPoint,
 		ECollisionChannel::ECC_Visibility,
 		QueryParams,
 		FCollisionResponseParams::DefaultResponseParam
 	);
 
-	IDamageable* Damageable = Cast<IDamageable>(HitResult.GetActor());
+	IHitInterface* HitInterface = Cast<IHitInterface>(HitResult.GetActor());
 	FDamageInfo DamageInfo;
-	DamageInfo.Damage = Damage;
+	DamageInfo.Damage = WeaponData->Damage;
 	DamageInfo.Instigator = WeaponOwner;
 	DamageInfo.DamageCauser = this;
-	if (Damageable)
+	if (HitInterface)
 	{
-		Damageable->Hit(DamageInfo);
+		HitInterface->Hit(DamageInfo);
 	}
 
 	/* Debug */
@@ -200,12 +186,12 @@ void AWeapon::LineTrace()
 	(
 		World,
 		MuzzlePointLocation,
-		(bHit ? HitResult.ImpactPoint : AimPoint),
+		(bHit ? HitResult.ImpactPoint : HitPoint),
 		FColor::Green,
 		false,
 		5.f
 	);
-	DrawDebugCircle(World, (bHit ? HitResult.ImpactPoint : AimPoint), 15.f, 32, FColor::Green, false, 5.f);
+	DrawDebugCircle(World, (bHit ? HitResult.ImpactPoint : HitPoint), 15.f, 32, FColor::Green, false, 5.f);
 
 	
 }

@@ -4,21 +4,23 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Interface.h"
-#include "Damageable.generated.h"
+#include "HitInterface.generated.h"
 
 USTRUCT(BlueprintType)
 struct FDamageInfo
 {
 	GENERATED_BODY()
 
-	float Damage;
-	AActor* DamageCauser;
-	APawn* Instigator;
+	float Damage = 0.f;
+	UPROPERTY()
+	TObjectPtr<AActor> DamageCauser;
+	UPROPERTY()
+	TObjectPtr<APawn> Instigator;
 
 };
 
 UINTERFACE(MinimalAPI)
-class UDamageable : public UInterface
+class UHitInterface : public UInterface
 {
 	GENERATED_BODY()
 };
@@ -26,7 +28,7 @@ class UDamageable : public UInterface
 /**
  * 
  */
-class WEAPONPROTO_API IDamageable
+class WEAPONPROTO_API IHitInterface
 {
 	GENERATED_BODY()
 

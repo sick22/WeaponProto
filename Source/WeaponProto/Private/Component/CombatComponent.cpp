@@ -5,6 +5,7 @@
 #include "GameFramework/Character.h"
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
+#include "HUD/WeaponWidget.h"
 #include "Weapon.h"
 
 UCombatComponent::UCombatComponent()
@@ -18,10 +19,10 @@ void UCombatComponent::BeginPlay()
 {
 	Super::BeginPlay();
 
-	OwningCharacter = Cast<ACharacter>(GetOwner());
-	if (OwningCharacter)
+	if (OwningCharacter = Cast<ACharacter>(GetOwner()))
 	{
 		SpawnWeapon();
+		SetupHUD();
 	}
 	
 }
@@ -36,20 +37,19 @@ void UCombatComponent::SetupInputComponent(UEnhancedInputComponent* EnhancedInpu
 
 void UCombatComponent::StartFire()
 {
-	UE_LOG(LogTemp, Warning, TEXT("Start Fire"));
 	if (!IsValid(CurrentWeapon)) return;
 	CurrentWeapon->StartFire();
 }
 
 void UCombatComponent::StopFire()
 {
-	UE_LOG(LogTemp, Warning, TEXT("Stop Fire"));
+	if (!IsValid(CurrentWeapon)) return;
 	CurrentWeapon->StopFire();
 }
 
 void UCombatComponent::Reload()
 {
-	UE_LOG(LogTemp, Warning, TEXT("Reloading"));
+	if (!IsValid(CurrentWeapon)) return;
 	CurrentWeapon->Reload();
 }
 
@@ -74,5 +74,21 @@ void UCombatComponent::SpawnWeapon()
 				);
 			}
 		}
+	}
+}
+
+void UCombatComponent::SetupHUD()
+{
+	if (!IsValid(CurrentWeapon) || !IsValid(HUDWidgetClass)) return;
+
+	WeaponWidget = CreateWidget<UWeaponWidget>(GetWorld(), HUDWidgetClass);
+	if (IsValid(WeaponWidget)) 
+	{
+		WeaponWidget->AddToViewport();
+		CurrentWeapon->OnAmmoChanged.AddDynamic(WeaponWidget, &UWeaponWidget::OnAmmoChanged);
+		CurrentWeapon->OnReload.AddDynamic(WeaponWidget, &UWeaponWidget::OnReloading);
+
+		CurrentWeapon->BroadcastAmmoChanged();
+		CurrentWeapon->BroadcastStateChanged();
 	}
 }

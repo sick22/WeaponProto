@@ -10,6 +10,7 @@ class AWeapon;
 class ACharacter;
 class UEnhancedInputComponent;
 class UInputAction;
+class UWeaponWidget;
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class WEAPONPROTO_API UCombatComponent : public UActorComponent
@@ -30,6 +31,8 @@ protected:
 
 	void Reload();
 
+	void Swap();
+
 	UPROPERTY()
 	TObjectPtr<ACharacter> OwningCharacter;
 
@@ -39,16 +42,26 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "InputAction")
 	TObjectPtr<UInputAction> ReloadAction;
 
+	UPROPERTY(EditDefaultsOnly, Category = "InputAction")
+	TObjectPtr<UInputAction> SwapAction;
+
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Weapon")
 	TObjectPtr<AWeapon> CurrentWeapon;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "HUD")
+	TObjectPtr<UWeaponWidget> WeaponWidget;
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Weapon")
 	FName WeaponSocketName = FName(TEXT("hand_r"));
 
+	void SetupHUD();
 private:
 	void SpawnWeapon();
 
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon")
 	TSubclassOf<AWeapon> WeaponClass;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD")
+	TSubclassOf<UWeaponWidget> HUDWidgetClass;
 
 };
