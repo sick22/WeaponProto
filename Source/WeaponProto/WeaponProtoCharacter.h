@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "Logging/LogMacros.h"
+#include "Interfaces/HitInterface.h"
 #include "WeaponProtoCharacter.generated.h"
 
 class USpringArmComponent;
@@ -12,16 +13,16 @@ class UCameraComponent;
 class UInputAction;
 class UCombatComponent;
 class UHealthComponent;
+class UHealthWidget;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
-
 /**
  *  A simple player-controllable third person character
  *  Implements a controllable orbiting camera
  */
 UCLASS(abstract)
-class AWeaponProtoCharacter : public ACharacter
+class AWeaponProtoCharacter : public ACharacter, public IHitInterface
 {
 	GENERATED_BODY()
 
@@ -62,6 +63,7 @@ public:
 	FORCEINLINE class UCameraComponent* GetFollowCamera() const { return FollowCamera; }
 
 protected:
+	virtual void PossessedBy(AController* NewController) override;
 
 	/** Initialize input action bindings */
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
@@ -72,11 +74,24 @@ protected:
 	/** Called for looking input */
 	void Look(const FInputActionValue& Value);
 
+	void SetupHUD();
+
+	UFUNCTION()
+	void Death(const FDamageInfo& DamageInfo);
+
+	virtual void Hit(const FDamageInfo& DamageInfo) override;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UCombatComponent> Combat;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UHealthComponent> HealthComponent;
+
+	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "HUD|Health")
+	TObjectPtr<UHealthWidget> HealthWidget;
+
+	UPROPERTY(EditDefaultsOnly, Category = "HUD|Health")
+	TSubclassOf<UHealthWidget> HUDHealthWidgetClass;
 
 	/** Jump Input Action */
 	UPROPERTY(EditAnywhere, Category = "Input")

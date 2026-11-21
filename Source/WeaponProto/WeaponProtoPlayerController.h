@@ -4,10 +4,12 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerController.h"
+#include "WeaponTypes.h"
 #include "WeaponProtoPlayerController.generated.h"
 
 class UInputMappingContext;
 class UUserWidget;
+class UHealthComponent;
 
 /**
  *  Basic PlayerController class for a third person game
@@ -36,6 +38,9 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UUserWidget> MobileControlsWidget;
 
+	UPROPERTY()
+	TObjectPtr<UHealthComponent> HealthComponent;
+
 	/** If true, the player will use UMG touch controls even if not playing on mobile platforms */
 	UPROPERTY(EditAnywhere, Config, Category = "Input|Touch Controls")
 	bool bForceTouchControls = false;
@@ -45,6 +50,13 @@ protected:
 
 	/** Input mapping context setup */
 	virtual void SetupInputComponent() override;
+
+	virtual void OnPossess(APawn* aPawn) override;
+
+	virtual void OnUnPossess() override;
+
+	UFUNCTION()
+	void RemoveDefaultIMC(const FDamageInfo& DamageInfo);
 
 	/** Returns true if the player should use UMG touch controls */
 	bool ShouldUseTouchControls() const;

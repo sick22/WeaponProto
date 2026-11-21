@@ -6,6 +6,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Component/CombatComponent.h"
 #include "Component/HealthComponent.h"
+#include "UI/HealthWidget.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/Controller.h"
@@ -53,6 +54,14 @@ AWeaponProtoCharacter::AWeaponProtoCharacter()
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
 }
+void AWeaponProtoCharacter::PossessedBy(AController * NewController)
+{
+	Super::PossessedBy(NewController);
+
+	if (!IsPlayerControlled() || !IsValid(HealthComponent)) return;
+	HealthComponent->OnDeath.AddDynamic(this, &ThisClass::Death);
+	SetupHUD();
+}
 
 void AWeaponProtoCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
@@ -99,6 +108,18 @@ void AWeaponProtoCharacter::Look(const FInputActionValue& Value)
 	DoLook(LookAxisVector.X, LookAxisVector.Y);
 }
 
+void AWeaponProtoCharacter::Hit(const FDamageInfo& DamageInfo)
+{
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 3.f, FColor::Red, TEXT("HIT!!!!!"));
+	}
+
+	if (!IsValid(HealthComponent)) return;
+	
+	HealthComponent->OnHealthChanged(DamageInfo);
+}
+
 void AWeaponProtoCharacter::DoMove(float Right, float Forward)
 {
 	if (GetController() != nullptr)
@@ -139,4 +160,30 @@ void AWeaponProtoCharacter::DoJumpEnd()
 {
 	// signal the character to stop jumping
 	StopJumping();
+}
+
+void AWeaponProtoCharacter::SetupHUD()
+{
+	if (!IsValid(HUDHealthWidgetClass) || !IsValid(HealthComponent)) return;
+
+	HealthWidget = CreateWidget<UHealthWidget>(GetWorld() , HUDHealthWidgetClass);
+	if(!IsValid(HealthWidget)) return;
+	HealthWidget->AddToViewport();
+	HealthComponent->HealthChanged.AddDynamic(HealthWidget, &UHealthWidget::OnHealthChanged);
+}
+
+void AWeaponProtoCharacter::Death(const FDamageInfo& DamageInfo)
+{
+	if (GEngine)
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Black, TEXT("You Died!"));
+	}
+
+	if (!IsValid(Combat) ) return;
+
+	Combat->StopFire();
+	GetCharacterMovement()->DisableMovement();
+	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetMesh()->SetCollisionProfileName(TEXT("Ragdoll"));
+	GetMesh()->SetSimulatePhysics(true);
 }

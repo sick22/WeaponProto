@@ -7,6 +7,7 @@
 #include "InputMappingContext.h"
 #include "Blueprint/UserWidget.h"
 #include "WeaponProto.h"
+#include "Component/HealthComponent.h"
 #include "Widgets/Input/SVirtualJoystick.h"
 
 void AWeaponProtoPlayerController::BeginPlay()
@@ -56,6 +57,43 @@ void AWeaponProtoPlayerController::SetupInputComponent()
 					Subsystem->AddMappingContext(CurrentContext, 0);
 				}
 			}
+		}
+	}
+}
+
+void AWeaponProtoPlayerController::OnPossess(APawn* aPawn)
+{
+	Super::OnPossess(aPawn);
+	if (!IsValid(aPawn)) return;
+	HealthComponent = aPawn->FindComponentByClass<UHealthComponent>();
+	if (!IsValid(HealthComponent)) return;
+	HealthComponent->OnDeath.AddDynamic(this, &ThisClass::RemoveDefaultIMC);
+}
+
+void AWeaponProtoPlayerController::OnUnPossess()
+{
+	if (IsValid(HealthComponent))
+	{
+		HealthComponent->OnDeath.RemoveDynamic(this, &ThisClass::RemoveDefaultIMC);
+		HealthComponent = nullptr;
+	}
+	Super::OnUnPossess();
+}
+
+void AWeaponProtoPlayerController::RemoveDefaultIMC(const FDamageInfo& DamageInfo)
+{
+	if (IsLocalPlayerController())
+	{
+		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+		{
+			for (UInputMappingContext* CurrentContext : DefaultMappingContexts)
+			{
+				if (IsValid(CurrentContext))
+				{
+					Subsystem->RemoveMappingContext(CurrentContext);
+				}
+			}
+
 		}
 	}
 }
