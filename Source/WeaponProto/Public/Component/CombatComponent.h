@@ -23,13 +23,15 @@ public:
 
 	void SetupInputComponent(UEnhancedInputComponent* EnhancedInput);
 
+	void StartFire();
 	void StopFire();
+	void Reload();
+
 protected:
+
 	virtual void BeginPlay() override;
 
-	void StartFire();
-
-	void Reload();
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	void WeaponSwap();
 

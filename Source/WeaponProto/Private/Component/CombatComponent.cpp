@@ -37,6 +37,18 @@ void UCombatComponent::SetupInputComponent(UEnhancedInputComponent* EnhancedInpu
 	EnhancedInput->BindAction(SwapAction, ETriggerEvent::Started, this, &ThisClass::WeaponSwap);
 }
 
+void UCombatComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	Super::EndPlay(EndPlayReason);
+
+	for (AWeapon* Weapon : WeaponInventory)
+	{
+		if (!IsValid(Weapon)) continue;
+		Weapon->Destroy();
+	}
+	WeaponInventory.Empty();
+}
+
 void UCombatComponent::StartFire()
 {
 	if (!IsValid(CurrentWeapon)) return;
@@ -59,7 +71,7 @@ void UCombatComponent::WeaponSwap()
 {
 	if (WeaponDataList.Num() <= 1) return;
 
-	if (!IsValid(WeaponWidget) || !IsValid(CurrentWeapon)) return;
+	if (!IsValid(CurrentWeapon)) return;
 
 	CurrentWeapon->WeaponSwap();
 
@@ -70,6 +82,8 @@ void UCombatComponent::WeaponSwap()
 
 void UCombatComponent::OnWeaponChangedAdd()
 {
+	if (!IsValid(WeaponWidget)) return;
+
 	CurrentWeapon->OnAmmoChanged.AddDynamic(WeaponWidget, &UWeaponWidget::OnAmmoChanged);
 	CurrentWeapon->OnReload.AddDynamic(WeaponWidget, &UWeaponWidget::OnReloading);
 
@@ -79,8 +93,12 @@ void UCombatComponent::OnWeaponChangedAdd()
 
 void UCombatComponent::OnWeaponChangedRemove()
 {
-	CurrentWeapon->OnAmmoChanged.RemoveDynamic(WeaponWidget, &UWeaponWidget::OnAmmoChanged);
-	CurrentWeapon->OnReload.RemoveDynamic(WeaponWidget, &UWeaponWidget::OnReloading);
+	if (IsValid(WeaponWidget))
+	{
+		CurrentWeapon->OnAmmoChanged.RemoveDynamic(WeaponWidget, &UWeaponWidget::OnAmmoChanged);
+		CurrentWeapon->OnReload.RemoveDynamic(WeaponWidget, &UWeaponWidget::OnReloading);
+	}
+
 	CurrentWeapon->SetActorHiddenInGame(true);
 }
 
@@ -130,7 +148,7 @@ void UCombatComponent::Equip()
 
 void UCombatComponent::SetupHUD()
 {
-	if (!IsValid(CurrentWeapon) || !IsValid(HUDWidgetClass)) return;
+	if (!IsValid(CurrentWeapon) || !IsValid(HUDWidgetClass) || !OwningCharacter->IsPlayerControlled()) return;
 
 	WeaponWidget = CreateWidget<UWeaponWidget>(GetWorld(), HUDWidgetClass);
 	if (IsValid(WeaponWidget)) 
