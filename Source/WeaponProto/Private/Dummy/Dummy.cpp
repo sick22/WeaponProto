@@ -3,8 +3,10 @@
 
 #include "Dummy/Dummy.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/WidgetComponent.h"
 #include "Components/SceneComponent.h"
 #include "Component/HealthComponent.h"
+#include "UI/HealthWidget.h"
 
 // Sets default values
 ADummy::ADummy()
@@ -16,26 +18,26 @@ ADummy::ADummy()
 
 	MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("MeshComponent"));
 	MeshComponent->SetupAttachment(SceneRoot);
+	WidgetComponent = CreateDefaultSubobject<UWidgetComponent>(TEXT("WidgetComponent"));
+	WidgetComponent->SetupAttachment(SceneRoot);
 
 	HealthComponent = CreateDefaultSubobject< UHealthComponent>(TEXT("HealthComponent"));
+	
 }
 
 void ADummy::BeginPlay()
 {
 	Super::BeginPlay();
+
 	HealthComponent->OnDeath.AddDynamic(this, &ThisClass::Death);
+	
+	UHealthWidget* HealthWidget = Cast<UHealthWidget>(WidgetComponent ->GetUserWidgetObject());
+	if (!IsValid(HealthWidget)) return;
+	HealthComponent->HealthChanged.AddDynamic(HealthWidget, &UHealthWidget::OnHealthChanged);
 }
 
 void ADummy::Death(const FDamageInfo& DamageInfo)
 {
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage
-		(
-			-1, 5.f, FColor::Red,
-			FString::Printf(TEXT("Dummy Killed by %s with %s"), *GetNameSafe(DamageInfo.Instigator), *GetNameSafe(DamageInfo.DamageCauser))
-		);
-	}
 	Destroy();
 }
 
