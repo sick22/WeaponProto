@@ -23,12 +23,11 @@ public:
 
 	void SetupInputComponent(UEnhancedInputComponent* EnhancedInput);
 
+	void StopFire();
 protected:
 	virtual void BeginPlay() override;
 
 	void StartFire();
-
-	void StopFire();
 
 	void Reload();
 

@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "Interfaces/HitInterface.h"
+#include "WeaponTypes.h"
 #include "HealthComponent.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FHealthChanged, float, MaxHealth, float, CurrentHealth);
@@ -31,7 +31,7 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "Health")
 	float MaxHealth = 100;
 
-	UPROPERTY(VisibleAnywhere, Category = "Health")
+	UPROPERTY(VisibleInstanceOnly, Category = "Health")
 	float CurrentHealth = 100;
 
 	void Death(const FDamageInfo& DamageInfo);

@@ -5,7 +5,7 @@
 #include "GameFramework/Character.h"
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
-#include "HUD/WeaponWidget.h"
+#include "UI/WeaponWidget.h"
 #include "Data/WeaponData.h"
 #include "Weapon.h"
 
