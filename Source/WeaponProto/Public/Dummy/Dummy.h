@@ -10,6 +10,8 @@
 class USceneComponent;
 class UStaticMeshComponent;
 class UHealthComponent;
+class UWidgetComponent;
+class UHealthWidget;
 
 UCLASS()
 class WEAPONPROTO_API ADummy : public AActor, public IHitInterface
@@ -31,6 +33,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Health")
 	TObjectPtr<UHealthComponent> HealthComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Health")
+	TObjectPtr<UWidgetComponent> WidgetComponent;
 
 	UFUNCTION()
 	virtual void Death(const FDamageInfo& DamageInfo);
