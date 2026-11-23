@@ -43,73 +43,93 @@ void AWeapon::InitWeaponData(UWeaponData* InData)
 	}
 }
 
+bool AWeapon::CanFire() const
+{
+	return IsValid(WeaponData) 
+		&& WeaponState == EWeaponState::Unoccupied
+		&& CurrentAmmo > 0;
+}
+
+bool AWeapon::CanReload() const
+{
+	return IsValid(WeaponData) 
+		&& WeaponState != EWeaponState::Reloading
+		&& ReserveAmmo > 0
+		&& CurrentAmmo < WeaponData->MaxAmmo;
+}
+
 void AWeapon::StartFire()
 {
 	// 발사 가능한지 체크
-	if (WeaponState == EWeaponState::Unoccupied)
+	bContinueFire = true;
+	if (CanFire()) 
 	{
 		WeaponState = EWeaponState::Firing;
-
-
-		if (!GetWorldTimerManager().IsTimerActive(FireTimerHandle))
-		{
-			Fire();
-		}
+		float CurrentTime = GetWorld()->GetTimeSeconds();
+		float FirstDelay = FMath::Max(LastFireTime + WeaponData->FireRate - CurrentTime, 0.f);
+		GetWorldTimerManager().SetTimer
+		(
+			FireTimerHandle, 
+			this, 
+			&ThisClass::Fire, 
+			WeaponData->FireRate, 
+			true,
+			FirstDelay
+		);
 	}
 }
 void AWeapon::Fire()
 {
-	// 발사 (FTimer)
-	if (CurrentAmmo <= 0 || WeaponState != EWeaponState::Firing) {
-		StopFire();
+	if (!CanFire())
+	{
+		PauseFire();
 		return;
 	}
-	CurrentAmmo -= 1;
+	LastFireTime = GetWorld()->GetTimeSeconds();
+	--CurrentAmmo;
 	OnAmmoChanged.Broadcast(CurrentAmmo, ReserveAmmo);
-
 	LineTrace();
-	if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage(
-				-1, 1.f, FColor::Blue, 
-				FString::Printf(TEXT("Fire %d"), CurrentAmmo)
-			);
-		}
 
-	GetWorldTimerManager().SetTimer(FireTimerHandle, this, &ThisClass::Fire, WeaponData->FireRate, false);	
+	if(CurrentAmmo <= 0)
+	{
+		if (CanReload())
+		{
+			Reload();
+		}
+		else
+		{
+			StopFire();
+		}
+	}
+}
+
+void AWeapon::PauseFire()
+{
+	GetWorldTimerManager().ClearTimer(FireTimerHandle);
+	if (WeaponState == EWeaponState::Firing)
+	{
+		WeaponState = EWeaponState::Unoccupied;
+	}
+
 }
 
 void AWeapon::StopFire()
 {
 	// Fire 강제 종료 
-	if (WeaponState == EWeaponState::Reloading) return;
+	bContinueFire = false;
+	PauseFire();
 
-	WeaponState = EWeaponState::Unoccupied;
 }
 
 void AWeapon::Reload()
 {
-	if (ReserveAmmo > 0 && WeaponState != EWeaponState::Reloading && CurrentAmmo != WeaponData->MaxAmmo)
+	if(CanReload())
 	{
-		StopFire();
+		PauseFire();
 		WeaponState = EWeaponState::Reloading;
 		OnReload.Broadcast(WeaponState);
-		if (GEngine)
-		{
-			GEngine->AddOnScreenDebugMessage
-			(
-				-1, 2.f, FColor::Red,
-				TEXT("Reloading")
-			);
-		}
 		GetWorldTimerManager().SetTimer(ReloadTimerHandle, this, &ThisClass::FinishReload, WeaponData->ReloadTime, false);
 	}
-}
-
-void AWeapon::WeaponSwap()
-{
-	WeaponState = EWeaponState::Unoccupied;
-	GetWorldTimerManager().ClearTimer(ReloadTimerHandle);
 }
 
 void AWeapon::FinishReload()
@@ -123,6 +143,16 @@ void AWeapon::FinishReload()
 
 	WeaponState = EWeaponState::Unoccupied;
 	OnReload.Broadcast(WeaponState);
+	if (bContinueFire)
+	{
+		StartFire();
+	}
+}
+
+void AWeapon::WeaponSwap()
+{
+	StopFire();
+	GetWorldTimerManager().ClearTimer(ReloadTimerHandle);
 }
 
 void AWeapon::LineTrace()

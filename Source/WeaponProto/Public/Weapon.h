@@ -39,7 +39,10 @@ public:
 protected:
 	virtual void BeginPlay() override;
 	void Fire();
+	void PauseFire();
 	void FinishReload();
+	bool CanFire() const;
+	bool CanReload() const;
 	void LineTrace();
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
@@ -64,7 +67,10 @@ protected:
 	UPROPERTY(VisibleInstanceOnly)
 	int32 CurrentAmmo = 0;
 
-	FTimerHandle FireTimerHandle;
+	float LastFireTime = -FLT_MAX;
 
+	bool bContinueFire = false;
+
+	FTimerHandle FireTimerHandle;
 	FTimerHandle ReloadTimerHandle;
 };
