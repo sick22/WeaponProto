@@ -16,6 +16,7 @@ void UHealthComponent::BeginPlay()
 {
 	Super::BeginPlay();
 	CurrentHealth = MaxHealth;
+	OnHealthChanged.Broadcast(MaxHealth, CurrentHealth);
 }
 
 void UHealthComponent::Death(const FDamageInfo& DamageInfo)
@@ -23,11 +24,11 @@ void UHealthComponent::Death(const FDamageInfo& DamageInfo)
 	OnDeath.Broadcast(DamageInfo);
 }
 
-void UHealthComponent::OnHealthChanged(const FDamageInfo& DamageInfo)
+void UHealthComponent::ApplyDamage(const FDamageInfo& DamageInfo)
 {
 	if (CurrentHealth <= 0) return;
 
 	CurrentHealth = FMath::Clamp(CurrentHealth - DamageInfo.Damage ,0.f,  MaxHealth);
-	HealthChanged.Broadcast(MaxHealth, CurrentHealth);
+	OnHealthChanged.Broadcast(MaxHealth, CurrentHealth);
 	if (CurrentHealth <= 0) Death(DamageInfo);
 }

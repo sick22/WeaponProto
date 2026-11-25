@@ -35,4 +35,7 @@
 - **[완료] 4단계 — 코드 감사 & 엣지 케이스 방어**: 탄약 엣지 케이스(`FMath::Min`), `IsValid` 및 헤더 정리.
 - **[완료] 심화 1 — DataAsset & 다중 무기 교체**: `UWeaponData`(`UDataAsset`)로 불변 스펙 분리, `WeaponDataList` → `WeaponInventory` 스폰 및 `WeaponSwap`(델리게이트 `RemoveDynamic`/`AddDynamic` 교체).
 - **[완료] 심화 2-A — `UHealthComponent` 분리**: 체력/사망(`HealthChanged`, `OnDeath`) 컴포넌트화, `ADummy` 가상 `Death()` 및 `ABarrel` 오버라이드 적용.
-- **[진행 예정] 심화 2-B**: `HealthChanged` 델리게이트 + 3D 월드 체력바(`UWidgetComponent` + `UProgressBar`) → 이후 애니메이션(ABP/Montage) 또는 AI 교전.
+- **[완료] 심화 2-B — 3D 월드 체력바**: `UHealthWidget`(`UProgressBar` + `BindWidget`, 0 나누기/`IsValid` 방어) + `UWidgetComponent`(`Screen` 빌보드)를 `ADummy`에 부착하고 `HealthChanged` 델리게이트 중재 바인딩 (`UI` 폴더로 위젯 정리).
+- **[완료] 심화 3-A — 플레이어 피격·사망 & 2D HUD 체력바**: `AWeaponProtoCharacter`에 `IHitInterface` 구현 및 `UHealthWidget` 2D HUD 재사용, 사망 시 래그돌 전환·사격 중단, `AWeaponProtoPlayerController`에서 `FindComponentByClass<UHealthComponent>()`로 `OnDeath` 구독 및 IMC 제거.
+- **[완료] 심화 3-B — 적 캐릭터 조립 & 전투 컴포넌트 공용화**: `AEnemy`(`UCombatComponent` + `UHealthComponent` + `UWidgetComponent` + `IHitInterface`), `UCombatComponent` AI 공용화(`StartFire`/`StopFire`/`Reload` 공개, `EndPlay` 스폰 무기 정리, 위젯 널 방어).
+- **[진행 중] 심화 3-C — AI 시각 감지 & 추적·교전 루프**: `AEnemyAIController`(`UAIPerceptionComponent` + `UAISenseConfig_Sight` + `EAIState`) 및 `UPatrolComponent`로 순찰(`Patrol`)·추적(`Chasing`) 구현 중 → 이후 사격·자동 재장전·사망 대응 연동 예정.

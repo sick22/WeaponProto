@@ -18,10 +18,10 @@ class WEAPONPROTO_API UHealthComponent : public UActorComponent
 public:	
 	UHealthComponent();
 
-	void OnHealthChanged(const FDamageInfo& DamageInfo);
+	void ApplyDamage(const FDamageInfo& DamageInfo);
 
 	UPROPERTY(BlueprintAssignable)
-	FHealthChanged HealthChanged;
+	FHealthChanged OnHealthChanged;
 
 	UPROPERTY(BlueprintAssignable)
 	FDeath OnDeath;

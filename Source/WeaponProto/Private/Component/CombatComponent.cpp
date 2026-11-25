@@ -4,7 +4,6 @@
 #include "Component/CombatComponent.h"
 #include "GameFramework/Character.h"
 #include "EnhancedInputComponent.h"
-#include "InputActionValue.h"
 #include "UI/WeaponWidget.h"
 #include "Data/WeaponData.h"
 #include "Weapon.h"
@@ -69,20 +68,21 @@ void UCombatComponent::Reload()
 
 void UCombatComponent::WeaponSwap()
 {
-	if (WeaponDataList.Num() <= 1) return;
+	if (WeaponInventory.Num() <= 1) return;
 
 	if (!IsValid(CurrentWeapon)) return;
 
 	CurrentWeapon->WeaponSwap();
+	WeaponNum = (WeaponNum + 1) % WeaponInventory.Num();
 
-	OnWeaponChangedRemove();
-	Equip();
-	OnWeaponChangedAdd();
+	UnbindWeaponDelegate();
+	Equip(WeaponNum);
+	BindWeaponDelegate();
 }
 
-void UCombatComponent::OnWeaponChangedAdd()
+void UCombatComponent::BindWeaponDelegate()
 {
-	if (!IsValid(WeaponWidget)) return;
+	if (!IsValid(WeaponWidget) || !IsValid(CurrentWeapon)) return;
 
 	CurrentWeapon->OnAmmoChanged.AddDynamic(WeaponWidget, &UWeaponWidget::OnAmmoChanged);
 	CurrentWeapon->OnReload.AddDynamic(WeaponWidget, &UWeaponWidget::OnReloading);
@@ -91,7 +91,7 @@ void UCombatComponent::OnWeaponChangedAdd()
 	CurrentWeapon->BroadcastStateChanged();
 }
 
-void UCombatComponent::OnWeaponChangedRemove()
+void UCombatComponent::UnbindWeaponDelegate()
 {
 	if (IsValid(WeaponWidget))
 	{
@@ -120,6 +120,7 @@ void UCombatComponent::SpawnInventory()
 {
 	for (UWeaponData* Data : WeaponDataList)
 	{
+		if (!IsValid(Data)) continue;
 		AWeapon* Weapon = SpawnWeapon();
 		if (!IsValid(Weapon)) continue;
 		Weapon->SetActorHiddenInGame(true);
@@ -132,16 +133,15 @@ void UCombatComponent::SpawnInventory()
 			WeaponSocketName
 		);
 	}
-	Equip();
+	Equip(0);
 }
 
-void UCombatComponent::Equip()
+void UCombatComponent::Equip(int32 index)
 {
-	if (!WeaponInventory.IsValidIndex(WeaponNum)) return;
-	CurrentWeapon = WeaponInventory[WeaponNum];
+	if (!WeaponInventory.IsValidIndex(index)) return;
+	CurrentWeapon = WeaponInventory[index];
 	if (IsValid(CurrentWeapon))
 	{
-		WeaponNum = (WeaponNum + 1) % WeaponInventory.Num();
 		CurrentWeapon->SetActorHiddenInGame(false);
 	}
 }
@@ -154,6 +154,6 @@ void UCombatComponent::SetupHUD()
 	if (IsValid(WeaponWidget)) 
 	{
 		WeaponWidget->AddToViewport();
-		OnWeaponChangedAdd();
+		BindWeaponDelegate();
 	}
 }

@@ -9,6 +9,7 @@
 
 class UCombatComponent;
 class UHealthComponent;
+class UPatrolComponent;
 class UWidgetComponent;
 
 UCLASS()
@@ -20,9 +21,9 @@ public:
 	AEnemy();
 
 	virtual void Hit(const FDamageInfo& DamageInfo) override;
+
 protected:
 	virtual void BeginPlay() override;
-
 
 	void SetupUI();
 
@@ -35,7 +36,9 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UHealthComponent> HealthComponent;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<UPatrolComponent> PatrolComponent;
+
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "UI|Health")
 	TObjectPtr<UWidgetComponent> WidgetComponent;
-
 };

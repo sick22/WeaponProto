@@ -20,7 +20,7 @@ void ABarrel::BeginPlay()
 
 
 
-void ABarrel::Explode(const FDamageInfo& DamageInfo)
+void ABarrel::Explode(FDamageInfo DamageInfo)
 {
 	UWorld* World = GetWorld();
 	
@@ -68,10 +68,7 @@ void ABarrel::Death(const FDamageInfo& DamageInfo)
 	GetWorldTimerManager().SetTimer
 	(
 		ExplodeTimerHandle,
-		[this, DamageInfo]()
-		{
-			Explode(DamageInfo);
-		},
+		FTimerDelegate::CreateUObject(this, &ThisClass::Explode, DamageInfo), // 뎅글링 레퍼런스 Explode params 체크하기
 		ExplodeDelay,
 		false
 	);

@@ -153,6 +153,7 @@ void AWeapon::WeaponSwap()
 {
 	StopFire();
 	GetWorldTimerManager().ClearTimer(ReloadTimerHandle);
+	WeaponState = EWeaponState::Unoccupied;
 }
 
 void AWeapon::LineTrace()
@@ -192,6 +193,7 @@ void AWeapon::LineTrace()
 	
 
 	//Muzzle Point to Target Point
+	if (!IsValid(MuzzlePoint)) return;
 	FVector MuzzlePointLocation = MuzzlePoint->GetComponentLocation();
 	FVector HitPoint = bTarget ? AimResult.ImpactPoint : AimPoint;
 
@@ -212,16 +214,18 @@ void AWeapon::LineTrace()
 		FCollisionResponseParams::DefaultResponseParam
 	);
 
-	IHitInterface* HitInterface = Cast<IHitInterface>(HitResult.GetActor());
-	FDamageInfo DamageInfo;
-	DamageInfo.Damage = WeaponData->Damage;
-	DamageInfo.Instigator = WeaponOwner;
-	DamageInfo.DamageCauser = this;
-	if (HitInterface)
+	if (bHit)
 	{
-		HitInterface->Hit(DamageInfo);
+		IHitInterface* HitInterface = Cast<IHitInterface>(HitResult.GetActor());
+		FDamageInfo DamageInfo;
+		DamageInfo.Damage = WeaponData->Damage;
+		DamageInfo.Instigator = WeaponOwner;
+		DamageInfo.DamageCauser = this;
+		if (HitInterface)
+		{
+			HitInterface->Hit(DamageInfo);
+		}
 	}
-
 	/* Debug */
 	DrawDebugLine
 	(

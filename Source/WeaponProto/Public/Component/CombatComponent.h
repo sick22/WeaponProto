@@ -35,9 +35,9 @@ protected:
 
 	void WeaponSwap();
 
-	void OnWeaponChangedAdd();
+	void BindWeaponDelegate();
 
-	void OnWeaponChangedRemove();
+	void UnbindWeaponDelegate();
 
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon|Data")
 	TArray<TObjectPtr<UWeaponData>> WeaponDataList;
@@ -72,7 +72,7 @@ private:
 
 	void SpawnInventory();
 
-	void Equip();
+	void Equip(int32 Index);
 
 	UPROPERTY(EditDefaultsOnly, Category = "Weapon")
 	TSubclassOf<AWeapon> WeaponClass;

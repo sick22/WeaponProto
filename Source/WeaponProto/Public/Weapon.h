@@ -61,7 +61,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Weapon|State")
 	EWeaponState WeaponState = EWeaponState::Unoccupied;
 
-	UPROPERTY(EditAnywhere, Category = "Weapon|Stats")
+	UPROPERTY(VisibleInstanceOnly, Category = "Weapon|Stats")
 	int32 ReserveAmmo = 100;
 
 	UPROPERTY(VisibleInstanceOnly)

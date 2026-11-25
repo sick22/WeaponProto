@@ -11,7 +11,6 @@ class USceneComponent;
 class UStaticMeshComponent;
 class UHealthComponent;
 class UWidgetComponent;
-class UHealthWidget;
 
 UCLASS()
 class WEAPONPROTO_API ADummy : public AActor, public IHitInterface

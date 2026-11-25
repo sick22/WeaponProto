@@ -59,7 +59,7 @@ void AWeaponProtoCharacter::PossessedBy(AController * NewController)
 	Super::PossessedBy(NewController);
 
 	if (!IsPlayerControlled() || !IsValid(HealthComponent)) return;
-	HealthComponent->OnDeath.AddDynamic(this, &ThisClass::Death);
+	HealthComponent->OnDeath.AddUniqueDynamic(this, &ThisClass::Death);
 	SetupHUD();
 }
 
@@ -117,7 +117,7 @@ void AWeaponProtoCharacter::Hit(const FDamageInfo& DamageInfo)
 
 	if (!IsValid(HealthComponent)) return;
 	
-	HealthComponent->OnHealthChanged(DamageInfo);
+	HealthComponent->ApplyDamage(DamageInfo);
 }
 
 void AWeaponProtoCharacter::DoMove(float Right, float Forward)
@@ -169,7 +169,7 @@ void AWeaponProtoCharacter::SetupHUD()
 	HealthWidget = CreateWidget<UHealthWidget>(GetWorld() , HUDHealthWidgetClass);
 	if(!IsValid(HealthWidget)) return;
 	HealthWidget->AddToViewport();
-	HealthComponent->HealthChanged.AddDynamic(HealthWidget, &UHealthWidget::OnHealthChanged);
+	HealthComponent->OnHealthChanged.AddDynamic(HealthWidget, &UHealthWidget::OnHealthChanged);
 }
 
 void AWeaponProtoCharacter::Death(const FDamageInfo& DamageInfo)

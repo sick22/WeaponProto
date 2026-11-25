@@ -16,7 +16,7 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
-	void Explode(const FDamageInfo& DamageInfo);
+	void Explode(FDamageInfo DamageInfo);
 	
 	UPROPERTY(EditAnywhere, Category = "Stats")
 	float ExplosionRadius = 500.f;

@@ -5,6 +5,7 @@
 #include "Components/CapsuleComponent.h"
 #include "Component/CombatComponent.h"
 #include "Component/HealthComponent.h"
+#include "Component/PatrolComponent.h"
 #include "Components/WidgetComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "UI/HealthWidget.h"
@@ -15,6 +16,7 @@ AEnemy::AEnemy()
 
 	Combat = CreateDefaultSubobject<UCombatComponent>(TEXT("CombatComponent"));
 	HealthComponent = CreateDefaultSubobject<UHealthComponent>(TEXT("HealthComponent"));
+	PatrolComponent = CreateDefaultSubobject<UPatrolComponent>(TEXT("PatrolComponent"));
 
 	WidgetComponent = CreateDefaultSubobject<UWidgetComponent>(TEXT("WidgetComponent"));
 	WidgetComponent->SetupAttachment(RootComponent);
@@ -25,9 +27,8 @@ void AEnemy::BeginPlay()
 	Super::BeginPlay();
 	
 	SetupUI();
+	if (!IsValid(HealthComponent)) return;
 	HealthComponent->OnDeath.AddDynamic(this, &ThisClass::Death);
-	if (!IsValid(Combat)) return;
-	Combat->StartFire();
 }
 
 void AEnemy::Hit(const FDamageInfo& DamageInfo)
@@ -37,21 +38,24 @@ void AEnemy::Hit(const FDamageInfo& DamageInfo)
 	{
 		GEngine->AddOnScreenDebugMessage(-1, 1.f, FColor::Red, TEXT("HITTSSTSTT"));
 	}
-	HealthComponent->OnHealthChanged(DamageInfo);
+	HealthComponent->ApplyDamage(DamageInfo);
 }
 
 void AEnemy::SetupUI()
 {
 	if (IsValid(WidgetComponent) && IsValid(HealthComponent)) {
-		UHealthWidget* HealthWidget = Cast<UHealthWidget>(WidgetComponent->GetWidget());
+		UHealthWidget* HealthWidget = Cast<UHealthWidget>(WidgetComponent->GetUserWidgetObject());
 		if (!IsValid(HealthWidget)) return;
-		HealthComponent->HealthChanged.AddDynamic(HealthWidget, &UHealthWidget::OnHealthChanged);
+		HealthComponent->OnHealthChanged.AddDynamic(HealthWidget, &UHealthWidget::OnHealthChanged);
 	}
 }
 
 void AEnemy::Death(const FDamageInfo& DamageInfo)
 {
-	Combat->StopFire();
+	if (IsValid(Combat))
+	{
+ 		Combat->StopFire();
+	}
 	GetCharacterMovement()->DisableMovement();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetMesh()->SetCollisionProfileName(TEXT("Ragdoll"));
