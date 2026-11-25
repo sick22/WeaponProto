@@ -15,10 +15,15 @@ class WEAPONPROTO_API UPatrolComponent : public UActorComponent
 public:	
 	UPatrolComponent();
 
-	FORCEINLINE const TArray<TObjectPtr<AActor>>& GetPatrolPoints() const { return PatrolPoints; }
+	bool GetPatrolPoint(FVector& OutLocation);
 protected:
 	virtual void BeginPlay() override;
 
 	UPROPERTY(EditInstanceOnly, Category = "Patrol")
 	TArray<TObjectPtr<AActor>> PatrolPoints;
+
+	UPROPERTY(VisibleInstanceOnly, Category = "Patrol")
+	TObjectPtr<AActor> PatrolPoint;
+
+
 };

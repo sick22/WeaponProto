@@ -2,9 +2,10 @@
 
 
 #include "AI/EnemyAIController.h"
-#include "Component/PatrolComponent.h"
-#include "TimerManager.h"
 #include "Enemies/Enemy.h"
+#include "Component/HealthComponent.h"
+#include "BehaviorTree/BlackboardComponent.h"
+#include "BrainComponent.h"
 #include "Navigation/PathFollowingComponent.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISenseConfig_Sight.h"
@@ -34,70 +35,47 @@ void AEnemyAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
 
+	if (!IsValid(InPawn)) return;
+	HealthComponent = InPawn->FindComponentByClass<UHealthComponent>();
+	
+	if (!IsValid(HealthComponent) || !IsValid(PerceptionComponent)) return;
+	HealthComponent->OnDeath.AddDynamic(this, &ThisClass::Death);
 	PerceptionComponent->OnTargetPerceptionUpdated.AddDynamic(this, &ThisClass::OnTargetPerceptionUpdated);
 
-	if (!IsValid(InPawn)) return;
-	OwningPawn = InPawn;
-	PatrolComponent = OwningPawn->FindComponentByClass<UPatrolComponent>();
-	
-	if (!IsValid(PatrolComponent)) return;
-	PatrolPoints = PatrolComponent->GetPatrolPoints();
-	
-	if (PatrolPoints.IsEmpty()) return;
-	Patrol();
+	RunBehaviorTree(BTAsset);
 }
 
 void AEnemyAIController::OnUnPossess()
 {
+	if (IsValid(HealthComponent))
+	{
+		HealthComponent->OnDeath.RemoveDynamic(this, &ThisClass::Death);
+		HealthComponent = nullptr;
+	}
+
 	Super::OnUnPossess();
 }
 
 void AEnemyAIController::OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 {
-	CombatTarget = Cast<APawn>(Actor);
-	if (!IsValid(CombatTarget) && !CombatTarget->IsPlayerControlled()) return;
+	APawn* CombatTarget = Cast<APawn>(Actor);
+	BlackboardComponent = GetBlackboardComponent();
+	if (!IsValid(CombatTarget) || !IsValid(BlackboardComponent) || CombatTarget->IsPlayerControlled()) return;
 
 	if (Stimulus.WasSuccessfullySensed())
 	{
-		Chase(CombatTarget);
+		BlackboardComponent->SetValueAsObject(CombatTargetKeyName, CombatTarget);
+		SetFocus(CombatTarget);
 	}
 	else
 	{
-		Patrol();
+		BlackboardComponent->ClearValue(CombatTargetKeyName);
+		ClearFocus(EAIFocusPriority::Gameplay);
 	}
 }
 
-void AEnemyAIController::Patrol()
+void AEnemyAIController::Death(const FDamageInfo& DamageInfo)
 {
-	int32 TargetNum = FMath::RandRange(0, PatrolPoints.Num()-1);
-	AActor* Target = PatrolPoints[TargetNum];
-	if (!IsValid(Target)) return;
-	if (Target == PatrolTarget) Patrol();
-	PatrolTarget = Target;
-
-	AIState = EAIState::Patrol;
-	MoveToActor(Target);
-}
-
-void AEnemyAIController::Chase(AActor* Target)
-{
-	if (GetWorldTimerManager().IsTimerActive(PatrollingTimerHandle)) GetWorldTimerManager().ClearTimer(PatrollingTimerHandle);
-	AIState = EAIState::Chasing;
-	MoveToActor(Target);
-}
-
-void AEnemyAIController::OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result)
-{
-	if (AIState == EAIState::Patrol)
-	{
-		GetWorldTimerManager().SetTimer
-		(
-			PatrollingTimerHandle, this,
-			&ThisClass::Patrol, 2.f, false
-		);
-	}
-	if (AIState == EAIState::Chasing)
-	{
-		
-	}
+	GetBrainComponent()->StopLogic(TEXT("Death"));
+	ClearFocus(EAIFocusPriority::Gameplay);
 }

@@ -7,17 +7,9 @@
 #include "Perception/AIPerceptionTypes.h"
 #include "EnemyAIController.generated.h"
 
-class UPatrolComponent;
+class UHealthComponent;
 class UAIPerceptionComponent;
 class UAISenseConfig_Sight;
-
-UENUM(BlueprintType)
-enum class EAIState : uint8
-{
-	Idle UMETA(DisplayName = "Idle"),
-	Patrol UMETA(DisplayName = "Patrol"),
-	Chasing UMETA(DisplayName = "Chasing"),
-};
 
 UCLASS()
 class WEAPONPROTO_API AEnemyAIController : public AAIController
@@ -30,9 +22,6 @@ public:
 protected:
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void OnUnPossess() override;
-	void Patrol();
-	void Chase(AActor* Target);
-	virtual void OnMoveCompleted(FAIRequestID RequestID, const FPathFollowingResult& Result) override;
 
 	UFUNCTION()
 	void OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
@@ -44,23 +33,17 @@ protected:
 	TObjectPtr<UAISenseConfig_Sight> SightConfig;
 
 	UPROPERTY()
-	TObjectPtr<APawn> OwningPawn;
+	TObjectPtr<UHealthComponent> HealthComponent;
 
-	UPROPERTY(VisibleInstanceOnly)
-	TObjectPtr<APawn> CombatTarget;
-
-	UPROPERTY(VisibleAnywhere, Category = "AI|State")
-	EAIState AIState = EAIState::Idle;
-
-	FTimerHandle PatrollingTimerHandle;
-private:
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
+	TObjectPtr<UBehaviorTree> BTAsset;
 
 	UPROPERTY()
-	TObjectPtr<UPatrolComponent> PatrolComponent;
+	TObjectPtr<UBlackboardComponent> BlackboardComponent;
 
-	UPROPERTY(VisibleDefaultsOnly)
-	TObjectPtr<AActor> PatrolTarget;
+	UPROPERTY(EditDefaultsOnly, Category = "AI|KeyName")
+	FName CombatTargetKeyName = " ";
 
-	UPROPERTY()
-	TArray<TObjectPtr<AActor>> PatrolPoints;
+	UFUNCTION()
+	void Death(const FDamageInfo& DamageInfo);
 };
