@@ -30,3 +30,19 @@ flowchart TD
 - [[HUD]]
 - [[IHitInterface]]
 - [[ADummy]]
+
+---
+
+포인터 정리해줘야 하는 경우. 
+
+AController 
+리스폰이 이뤄지고 몸을 옮겨다니는 AController는 다른 클래스에서 캐싱해온 클래스들 `OnUnPossess`에서 꼭 델리게이트 해제 후 `= nullptr` (멤버 변수에 캐싱 클래스를 선언할 때는 TWeakObjectPtr 이용. )
+Controller 생성자에서 생성된 것들은 건들면 큰일 ( 컨트롤러와 수명 동일 )
+
+APawn
+컨트롤러가 떠나도 월드에 남아있고 재빙의 가능성이 있는 것들은 OnPossess에서 생성, 연결 한 것들을 관리함. (참조, HUD)
+
+AActor, AActorComponent
+컨트롤러가 떠난 뒤 사라지는 애들은 부착된 외부 액터와 Widget (`SpawnActor`, `AddToViewport`) EndPlay에서 소멸시키기. 
+외부 객체에 바인딩한 구독들 정리하기. (방송국의 수명 따져보기)
+타이머 정리하기

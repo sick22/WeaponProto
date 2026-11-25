@@ -2,14 +2,11 @@
 
 
 #include "AI/EnemyAIController.h"
-#include "Enemies/Enemy.h"
-#include "Component/HealthComponent.h"
 #include "BehaviorTree/BlackboardComponent.h"
 #include "BrainComponent.h"
-#include "Navigation/PathFollowingComponent.h"
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISenseConfig_Sight.h"
-#include "NavigationPath.h"
+#include "BehaviorTree/BehaviorTree.h"
 
 AEnemyAIController::AEnemyAIController()
 {
@@ -35,23 +32,21 @@ void AEnemyAIController::OnPossess(APawn* InPawn)
 {
 	Super::OnPossess(InPawn);
 
-	if (!IsValid(InPawn)) return;
-	HealthComponent = InPawn->FindComponentByClass<UHealthComponent>();
-	
-	if (!IsValid(HealthComponent) || !IsValid(PerceptionComponent)) return;
-	HealthComponent->OnDeath.AddDynamic(this, &ThisClass::Death);
-	PerceptionComponent->OnTargetPerceptionUpdated.AddDynamic(this, &ThisClass::OnTargetPerceptionUpdated);
+	if (!IsValid(PerceptionComponent)) return;
+	PerceptionComponent->OnTargetPerceptionUpdated.AddUniqueDynamic(this, &ThisClass::OnTargetPerceptionUpdated);
 
+	if(!IsValid(BTAsset)) return;
 	RunBehaviorTree(BTAsset);
 }
 
 void AEnemyAIController::OnUnPossess()
 {
-	if (IsValid(HealthComponent))
+	if (IsValid(PerceptionComponent))
 	{
-		HealthComponent->OnDeath.RemoveDynamic(this, &ThisClass::Death);
-		HealthComponent = nullptr;
+		PerceptionComponent->OnTargetPerceptionUpdated.RemoveDynamic(this, &ThisClass::OnTargetPerceptionUpdated);
 	}
+
+	ClearBTTask();
 
 	Super::OnUnPossess();
 }
@@ -59,23 +54,24 @@ void AEnemyAIController::OnUnPossess()
 void AEnemyAIController::OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
 {
 	APawn* CombatTarget = Cast<APawn>(Actor);
-	BlackboardComponent = GetBlackboardComponent();
-	if (!IsValid(CombatTarget) || !IsValid(BlackboardComponent) || CombatTarget->IsPlayerControlled()) return;
+
+	if (!IsValid(CombatTarget) || !IsValid(GetBlackboardComponent()) || !CombatTarget->IsPlayerControlled()) return;
 
 	if (Stimulus.WasSuccessfullySensed())
 	{
-		BlackboardComponent->SetValueAsObject(CombatTargetKeyName, CombatTarget);
+		GetBlackboardComponent()->SetValueAsObject(CombatTargetKeyName, CombatTarget);
 		SetFocus(CombatTarget);
 	}
 	else
 	{
-		BlackboardComponent->ClearValue(CombatTargetKeyName);
+		GetBlackboardComponent()->ClearValue(CombatTargetKeyName);
 		ClearFocus(EAIFocusPriority::Gameplay);
 	}
 }
 
-void AEnemyAIController::Death(const FDamageInfo& DamageInfo)
+void AEnemyAIController::ClearBTTask()
 {
+	if (!IsValid(GetBrainComponent())) return;
 	GetBrainComponent()->StopLogic(TEXT("Death"));
 	ClearFocus(EAIFocusPriority::Gameplay);
 }

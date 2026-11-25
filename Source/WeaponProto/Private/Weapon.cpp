@@ -86,7 +86,7 @@ void AWeapon::StartFire()
 }
 void AWeapon::Fire()
 {
-	if (!CanFire())
+	if (!CanFire() && WeaponState != EWeaponState::Firing)
 	{
 		PauseFire();
 		return;

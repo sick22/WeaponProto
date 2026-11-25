@@ -2,7 +2,7 @@
 
 
 #include "AI/Task/BTTask_FindPatrolPoint.h"
-#include "AI/EnemyAIController.h"
+#include "AIController.h"
 #include "Component/PatrolComponent.h"
 #include "BehaviorTree/BlackboardComponent.h"
 
@@ -13,6 +13,7 @@ UBTTask_FindPatrolPoint::UBTTask_FindPatrolPoint()
 
 EBTNodeResult::Type UBTTask_FindPatrolPoint::ExecuteTask(UBehaviorTreeComponent& OwnerComp, uint8* NodeMemory)
 {
+	if (!IsValid(OwnerComp.GetAIOwner())) return EBTNodeResult::Failed;
 	APawn* Owner = OwnerComp.GetAIOwner()->GetPawn();
 	if (!IsValid(Owner)) return EBTNodeResult::Failed;
 	UPatrolComponent* PatrolComponent = Owner->FindComponentByClass<UPatrolComponent>();

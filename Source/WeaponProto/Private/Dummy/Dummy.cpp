@@ -29,7 +29,10 @@ void ADummy::BeginPlay()
 {
 	Super::BeginPlay();
 
+	if (IsValid(HealthComponent))
+	{
 	HealthComponent->OnDeath.AddDynamic(this, &ThisClass::Death);
+	}
 	UHealthWidget* HealthWidget = Cast<UHealthWidget>(WidgetComponent ->GetUserWidgetObject());
 	if (!IsValid(HealthWidget)) return;
 	HealthComponent->OnHealthChanged.AddDynamic(HealthWidget, &UHealthWidget::OnHealthChanged);
@@ -43,5 +46,6 @@ void ADummy::Death(const FDamageInfo& DamageInfo)
 
 void ADummy::Hit(const FDamageInfo& DamageInfo)
 {
+	if (!IsValid(HealthComponent)) return;
 	HealthComponent->ApplyDamage(DamageInfo);
 }

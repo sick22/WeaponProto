@@ -13,19 +13,22 @@ bool UPatrolComponent::GetPatrolPoint(FVector& OutLocation)
 {
 	if (PatrolPoints.Num() <= 1) return false;
 
-	if (IsValid(PatrolPoint))
+	if (PatrolPoint.IsValid())
 	{
 		int32 Index = FMath::RandRange(0, PatrolPoints.Num() - 1);
 		AActor* TempActor = PatrolPoints[Index];
 
-		while (1)
+		
+		if (TempActor == PatrolPoint)
 		{
-			if (TempActor != PatrolPoint) break;
-			Index = FMath::RandRange(0, PatrolPoints.Num() - 1);
+			// 0과 최대값을 제외한 수를 더한뒤 최대값으로 나누면 자신이 안나옴
+			Index = (Index + FMath::RandRange(1, PatrolPoints.Num() - 1)) % PatrolPoints.Num();
 			TempActor = PatrolPoints[Index];
 		}
+		
 
 		PatrolPoint = TempActor;
+		if (!PatrolPoint.IsValid()) return false;
 		OutLocation = PatrolPoint->GetActorLocation();
 		return true;
 		
@@ -34,6 +37,7 @@ bool UPatrolComponent::GetPatrolPoint(FVector& OutLocation)
 	{
 		int32 Index = FMath::RandRange(0, PatrolPoints.Num() - 1);
 		PatrolPoint = PatrolPoints[Index];
+		if (!PatrolPoint.IsValid()) return false;
 		OutLocation = PatrolPoint->GetActorLocation();
 		return true;
 	}

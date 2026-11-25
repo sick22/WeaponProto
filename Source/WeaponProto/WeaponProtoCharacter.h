@@ -63,7 +63,11 @@ public:
 	FORCEINLINE class UCameraComponent* GetFollowCamera() const { return FollowCamera; }
 
 protected:
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
 	virtual void PossessedBy(AController* NewController) override;
+	virtual void UnPossessed() override;
 
 	/** Initialize input action bindings */
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
@@ -75,7 +79,7 @@ protected:
 	void Look(const FInputActionValue& Value);
 
 	void SetupHUD();
-
+	void ClearHUD();
 	UFUNCTION()
 	void Death(const FDamageInfo& DamageInfo);
 
@@ -87,7 +91,7 @@ protected:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UHealthComponent> HealthComponent;
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "HUD|Health")
+	UPROPERTY()
 	TObjectPtr<UHealthWidget> HealthWidget;
 
 	UPROPERTY(EditDefaultsOnly, Category = "HUD|Health")

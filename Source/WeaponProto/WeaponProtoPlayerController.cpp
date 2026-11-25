@@ -66,16 +66,16 @@ void AWeaponProtoPlayerController::OnPossess(APawn* aPawn)
 	Super::OnPossess(aPawn);
 	if (!IsValid(aPawn)) return;
 	HealthComponent = aPawn->FindComponentByClass<UHealthComponent>();
-	if (!IsValid(HealthComponent)) return;
-	HealthComponent->OnDeath.AddDynamic(this, &ThisClass::RemoveDefaultIMC);
+	if (!HealthComponent.IsValid()) return;
+	HealthComponent->OnDeath.AddUniqueDynamic(this, &ThisClass::RemoveDefaultIMC);
 }
 
 void AWeaponProtoPlayerController::OnUnPossess()
 {
-	if (IsValid(HealthComponent))
+	if (HealthComponent.IsValid())
 	{
 		HealthComponent->OnDeath.RemoveDynamic(this, &ThisClass::RemoveDefaultIMC);
-		HealthComponent = nullptr;
+		HealthComponent.Reset();
 	}
 	Super::OnUnPossess();
 }

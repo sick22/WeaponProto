@@ -56,6 +56,7 @@ void AEnemy::Death(const FDamageInfo& DamageInfo)
 	{
  		Combat->StopFire();
 	}
+	DetachFromControllerPendingDestroy();
 	GetCharacterMovement()->DisableMovement();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetMesh()->SetCollisionProfileName(TEXT("Ragdoll"));

@@ -7,9 +7,9 @@
 #include "Perception/AIPerceptionTypes.h"
 #include "EnemyAIController.generated.h"
 
-class UHealthComponent;
 class UAIPerceptionComponent;
 class UAISenseConfig_Sight;
+class UBehaviorTree;
 
 UCLASS()
 class WEAPONPROTO_API AEnemyAIController : public AAIController
@@ -27,23 +27,13 @@ protected:
 	void OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
-	TObjectPtr<UAIPerceptionComponent> AIPerception;
-
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UAISenseConfig_Sight> SightConfig;
-
-	UPROPERTY()
-	TObjectPtr<UHealthComponent> HealthComponent;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UBehaviorTree> BTAsset;
 
-	UPROPERTY()
-	TObjectPtr<UBlackboardComponent> BlackboardComponent;
-
 	UPROPERTY(EditDefaultsOnly, Category = "AI|KeyName")
 	FName CombatTargetKeyName = " ";
 
-	UFUNCTION()
-	void Death(const FDamageInfo& DamageInfo);
+	void ClearBTTask();
 };

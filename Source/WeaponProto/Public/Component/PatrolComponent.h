@@ -23,7 +23,7 @@ protected:
 	TArray<TObjectPtr<AActor>> PatrolPoints;
 
 	UPROPERTY(VisibleInstanceOnly, Category = "Patrol")
-	TObjectPtr<AActor> PatrolPoint;
+	TWeakObjectPtr<AActor> PatrolPoint;
 
 
 };

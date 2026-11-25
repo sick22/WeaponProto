@@ -46,7 +46,7 @@ protected:
 	TArray<TObjectPtr<AWeapon>> WeaponInventory;
 
 	UPROPERTY()
-	TObjectPtr<ACharacter> OwningCharacter;
+	TWeakObjectPtr<ACharacter> OwningCharacter;
 
 	UPROPERTY(EditDefaultsOnly, Category = "InputAction")
 	TObjectPtr<UInputAction> FireAction;
@@ -57,8 +57,8 @@ protected:
 	UPROPERTY(EditDefaultsOnly, Category = "InputAction")
 	TObjectPtr<UInputAction> SwapAction;
 
-	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "Weapon")
-	TObjectPtr<AWeapon> CurrentWeapon;
+	UPROPERTY(VisibleInstanceOnly, Category = "Weapon")
+	TWeakObjectPtr<AWeapon> CurrentWeapon;
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly, Category = "HUD")
 	TObjectPtr<UWeaponWidget> WeaponWidget;
@@ -67,6 +67,7 @@ protected:
 	FName WeaponSocketName = FName(TEXT("hand_r"));
 
 	void SetupHUD();
+	void ClearHUD();
 private:
 	AWeapon* SpawnWeapon() const;
 

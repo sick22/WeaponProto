@@ -54,13 +54,36 @@ AWeaponProtoCharacter::AWeaponProtoCharacter()
 	// Note: The skeletal mesh and anim blueprint references on the Mesh component (inherited from Character) 
 	// are set in the derived blueprint asset named ThirdPersonCharacter (to avoid direct content references in C++)
 }
+
+void AWeaponProtoCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+
+	if (IsValid(HealthComponent))
+	{
+		HealthComponent->OnDeath.AddUniqueDynamic(this, &ThisClass::Death);
+	}
+}
+
+void AWeaponProtoCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+
+	Super::EndPlay(EndPlayReason);
+}
+
 void AWeaponProtoCharacter::PossessedBy(AController * NewController)
 {
 	Super::PossessedBy(NewController);
 
-	if (!IsPlayerControlled() || !IsValid(HealthComponent)) return;
-	HealthComponent->OnDeath.AddUniqueDynamic(this, &ThisClass::Death);
+	if (!IsPlayerControlled()) return;
 	SetupHUD();
+}
+
+void AWeaponProtoCharacter::UnPossessed()
+{
+	ClearHUD();
+
+	Super::UnPossessed();
 }
 
 void AWeaponProtoCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -165,11 +188,20 @@ void AWeaponProtoCharacter::DoJumpEnd()
 void AWeaponProtoCharacter::SetupHUD()
 {
 	if (!IsValid(HUDHealthWidgetClass) || !IsValid(HealthComponent)) return;
-
+	if (IsValid(HealthWidget)) return;
 	HealthWidget = CreateWidget<UHealthWidget>(GetWorld() , HUDHealthWidgetClass);
 	if(!IsValid(HealthWidget)) return;
 	HealthWidget->AddToViewport();
-	HealthComponent->OnHealthChanged.AddDynamic(HealthWidget, &UHealthWidget::OnHealthChanged);
+	HealthComponent->OnHealthChanged.AddUniqueDynamic(HealthWidget, &UHealthWidget::OnHealthChanged);
+}
+
+void AWeaponProtoCharacter::ClearHUD()
+{
+	if (!IsValid(HealthWidget) || !IsValid(HealthComponent)) return;
+	HealthComponent->OnHealthChanged.RemoveDynamic(HealthWidget, &UHealthWidget::OnHealthChanged);
+	HealthWidget->RemoveFromParent();
+	HealthWidget = nullptr;
+
 }
 
 void AWeaponProtoCharacter::Death(const FDamageInfo& DamageInfo)
@@ -186,4 +218,5 @@ void AWeaponProtoCharacter::Death(const FDamageInfo& DamageInfo)
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetMesh()->SetCollisionProfileName(TEXT("Ragdoll"));
 	GetMesh()->SetSimulatePhysics(true);
+
 }
