@@ -64,6 +64,8 @@ void AWeapon::StartFire()
 	bContinueFire = true;
 	if (CanFire()) 
 	{
+		UE_LOG(LogTemp, Warning, TEXT("StartFire"));
+
 		WeaponState = EWeaponState::Firing;
 		float CurrentTime = GetWorld()->GetTimeSeconds();
 		float FirstDelay = FMath::Max(LastFireTime + WeaponData->FireRate - CurrentTime, 0.f);
@@ -77,6 +79,10 @@ void AWeapon::StartFire()
 			FirstDelay
 		);
 	}
+	else if (CurrentAmmo <= 0 && CanReload())
+	{
+		Reload();
+	}
 }
 void AWeapon::Fire()
 {
@@ -85,6 +91,8 @@ void AWeapon::Fire()
 		PauseFire();
 		return;
 	}
+	UE_LOG(LogTemp, Warning, TEXT("Fire"));
+
 	LastFireTime = GetWorld()->GetTimeSeconds();
 	--CurrentAmmo;
 	OnAmmoChanged.Broadcast(CurrentAmmo, ReserveAmmo);
@@ -108,6 +116,8 @@ void AWeapon::PauseFire()
 	GetWorldTimerManager().ClearTimer(FireTimerHandle);
 	if (WeaponState == EWeaponState::Firing)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("Pause"));
+
 		WeaponState = EWeaponState::Unoccupied;
 	}
 
@@ -116,6 +126,8 @@ void AWeapon::PauseFire()
 void AWeapon::StopFire()
 {
 	// Fire 강제 종료 
+	UE_LOG(LogTemp, Warning, TEXT("Stop"));
+
 	bContinueFire = false;
 	PauseFire();
 
@@ -125,7 +137,9 @@ void AWeapon::Reload()
 {
 	if(CanReload())
 	{
+
 		PauseFire();
+		UE_LOG(LogTemp, Warning, TEXT("Reload"));
 		WeaponState = EWeaponState::Reloading;
 		OnReload.Broadcast(WeaponState);
 		GetWorldTimerManager().SetTimer(ReloadTimerHandle, this, &ThisClass::FinishReload, WeaponData->ReloadTime, false);
@@ -136,12 +150,15 @@ void AWeapon::FinishReload()
 {
 	if (WeaponState != EWeaponState::Reloading) return;
 	int32 TempAmmo = WeaponData->MaxAmmo - CurrentAmmo;
+	UE_LOG(LogTemp, Warning, TEXT("Finished Reload1"));
 
 	CurrentAmmo += FMath::Min(TempAmmo, ReserveAmmo);
 	ReserveAmmo -= FMath::Min(TempAmmo, ReserveAmmo);
 	OnAmmoChanged.Broadcast(CurrentAmmo, ReserveAmmo);
 
 	WeaponState = EWeaponState::Unoccupied;
+	UE_LOG(LogTemp, Warning, TEXT("Reload2"));
+
 	OnReload.Broadcast(WeaponState);
 	if (bContinueFire)
 	{
@@ -154,6 +171,7 @@ void AWeapon::WeaponSwap()
 	StopFire();
 	GetWorldTimerManager().ClearTimer(ReloadTimerHandle);
 	WeaponState = EWeaponState::Unoccupied;
+
 }
 
 void AWeapon::LineTrace()
