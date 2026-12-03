@@ -8,6 +8,7 @@
 #include "Component/PatrolComponent.h"
 #include "Components/WidgetComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Perception/AISense_Damage.h"
 #include "UI/HealthWidget.h"
 
 AEnemy::AEnemy()
@@ -39,6 +40,19 @@ void AEnemy::Hit(const FDamageInfo& DamageInfo)
 		GEngine->AddOnScreenDebugMessage(-1, 1.f, FColor::Red, TEXT("HITTSSTSTT"));
 	}
 	HealthComponent->ApplyDamage(DamageInfo);
+	
+	if (IsValid(GetController()))
+	{
+		UAISense_Damage::ReportDamageEvent
+		(
+			GetWorld(),
+			this, 
+			DamageInfo.Instigator, 
+			DamageInfo.Damage, 
+			DamageInfo.EventLocation, 
+			DamageInfo.HitLocation
+		);
+	}
 }
 
 void AEnemy::SetupUI()

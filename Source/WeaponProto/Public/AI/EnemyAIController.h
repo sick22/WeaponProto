@@ -5,10 +5,12 @@
 #include "CoreMinimal.h"
 #include "AIController.h"
 #include "Perception/AIPerceptionTypes.h"
+#include "WeaponTypes.h"
 #include "EnemyAIController.generated.h"
 
 class UAIPerceptionComponent;
 class UAISenseConfig_Sight;
+class UAISenseConfig_Damage;
 class UBehaviorTree;
 
 UCLASS()
@@ -19,6 +21,8 @@ class WEAPONPROTO_API AEnemyAIController : public AAIController
 public:
 	AEnemyAIController();
 
+	UFUNCTION()
+	void Death(const FDamageInfo& DamageInfo);
 protected:
 	virtual void OnPossess(APawn* InPawn) override;
 	virtual void OnUnPossess() override;
@@ -28,6 +32,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UAISenseConfig_Sight> SightConfig;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
+	TObjectPtr<UAISenseConfig_Damage> DamageConfig;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly)
 	TObjectPtr<UBehaviorTree> BTAsset;

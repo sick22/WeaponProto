@@ -98,6 +98,21 @@ void AWeaponProtoPlayerController::RemoveDefaultIMC(const FDamageInfo& DamageInf
 	}
 }
 
+void AWeaponProtoPlayerController::AddDefaultIMC(const FDamageInfo& DamageInfo)
+{
+	if (IsLocalPlayerController())
+	{
+		// Add Input Mapping Contexts
+		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+		{
+			for (UInputMappingContext* CurrentContext : DefaultMappingContexts)
+			{
+				Subsystem->AddMappingContext(CurrentContext, 0);
+			}
+		}
+	}
+}
+
 bool AWeaponProtoPlayerController::ShouldUseTouchControls() const
 {
 	// are we on a mobile platform? Should we force touch?

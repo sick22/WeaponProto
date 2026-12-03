@@ -25,6 +25,10 @@ public:
 	UPROPERTY()
 	TObjectPtr<APawn> Instigator;
 	UPROPERTY()
-	TObjectPtr<APawn> Victim;
+	FVector HitLocation = FVector::ZeroVector;
+	UPROPERTY()
+	FVector EventLocation = FVector::ZeroVector;
+	UPROPERTY()
+	TObjectPtr<AActor> Victim;
 
 };

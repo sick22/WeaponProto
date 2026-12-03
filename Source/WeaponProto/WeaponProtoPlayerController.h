@@ -57,6 +57,7 @@ protected:
 
 	UFUNCTION()
 	void RemoveDefaultIMC(const FDamageInfo& DamageInfo);
+	void AddDefaultIMC(const FDamageInfo& DamageInfo);
 
 	/** Returns true if the player should use UMG touch controls */
 	bool ShouldUseTouchControls() const;

@@ -239,6 +239,9 @@ void AWeapon::LineTrace()
 		DamageInfo.Damage = WeaponData->Damage;
 		DamageInfo.Instigator = WeaponOwner;
 		DamageInfo.DamageCauser = this;
+		DamageInfo.EventLocation = WeaponOwner->GetActorLocation();
+		DamageInfo.HitLocation = HitResult.ImpactPoint;
+		DamageInfo.Victim = HitResult.GetActor();
 		if (HitInterface)
 		{
 			HitInterface->Hit(DamageInfo);

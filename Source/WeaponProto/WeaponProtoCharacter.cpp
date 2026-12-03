@@ -13,6 +13,7 @@
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
 #include "InputActionValue.h"
+#include "Perception/AIPerceptionSystem.h"
 #include "WeaponProto.h"
 
 AWeaponProtoCharacter::AWeaponProtoCharacter()
@@ -206,14 +207,8 @@ void AWeaponProtoCharacter::ClearHUD()
 
 void AWeaponProtoCharacter::Death(const FDamageInfo& DamageInfo)
 {
-	if (GEngine)
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 5.f, FColor::Black, TEXT("You Died!"));
-	}
-
-	if (!IsValid(Combat) ) return;
-
-	Combat->StopFire();
+	if (IsValid(Combat)) Combat->StopFire();
+	UAIPerceptionSystem::GetCurrent(GetWorld())->UnregisterSource(*this);
 	GetCharacterMovement()->DisableMovement();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetMesh()->SetCollisionProfileName(TEXT("Ragdoll"));
