@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "UObject/Interface.h"
-#include "WeaponTypes.h"
+#include "WeaponProtoTypes.h"
 #include "HitInterface.generated.h"
 
 UINTERFACE(MinimalAPI)

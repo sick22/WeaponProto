@@ -8,6 +8,11 @@
 #include "Blueprint/UserWidget.h"
 #include "WeaponProto.h"
 #include "Component/HealthComponent.h"
+#include "Component/CombatComponent.h"
+#include "UI/PlayerHUDWidget.h"
+#include "UI/HealthWidget.h"
+#include "UI/WeaponWidget.h"
+#include "Interfaces/GameRulesInterface.h"
 #include "Widgets/Input/SVirtualJoystick.h"
 
 void AWeaponProtoPlayerController::BeginPlay()
@@ -15,22 +20,26 @@ void AWeaponProtoPlayerController::BeginPlay()
 	Super::BeginPlay();
 
 	// only spawn touch controls on local player controllers
-	if (IsLocalPlayerController() && ShouldUseTouchControls())
+	if (IsLocalPlayerController())
 	{
-		// spawn the mobile controls widget
-		MobileControlsWidget = CreateWidget<UUserWidget>(this, MobileControlsWidgetClass);
+		InitHUD();
 
-		if (MobileControlsWidget)
+		if (ShouldUseTouchControls())
 		{
-			// add the controls to the player screen
-			MobileControlsWidget->AddToPlayerScreen(0);
+			MobileControlsWidget = CreateWidget<UUserWidget>(this, MobileControlsWidgetClass);
 
-		} else {
+			if (MobileControlsWidget)
+			{
+				// add the controls to the player screen
+				MobileControlsWidget->AddToPlayerScreen(0);
 
-			UE_LOG(LogWeaponProto, Error, TEXT("Could not spawn mobile controls widget."));
+			}
+			else 
+			{
 
+				UE_LOG(LogWeaponProto, Error, TEXT("Could not spawn mobile controls widget."));
+			}
 		}
-
 	}
 }
 
@@ -39,6 +48,39 @@ void AWeaponProtoPlayerController::SetupInputComponent()
 	Super::SetupInputComponent();
 
 	// only add IMCs for local player controllers
+	AddDefaultIMC();
+}
+
+void AWeaponProtoPlayerController::OnPossess(APawn* aPawn)
+{
+	Super::OnPossess(aPawn);
+	AddDefaultIMC();
+	if (!IsValid(aPawn)) return;
+	HealthComponent = aPawn->FindComponentByClass<UHealthComponent>();
+	CombatComponent = aPawn->FindComponentByClass<UCombatComponent>();
+	if (HealthComponent.IsValid())
+	{
+		HealthComponent->OnDeath.AddUniqueDynamic(this, &ThisClass::Death);
+		
+	}
+	InitHUD();
+	BindPawnDelegates();
+
+}
+
+void AWeaponProtoPlayerController::OnUnPossess()
+{
+	if (HealthComponent.IsValid())
+	{
+		HealthComponent->OnDeath.RemoveDynamic(this, &ThisClass::Death);
+	}
+		
+	UnbindPawnDelegates();
+	Super::OnUnPossess();
+}
+
+void AWeaponProtoPlayerController::AddDefaultIMC()
+{
 	if (IsLocalPlayerController())
 	{
 		// Add Input Mapping Contexts
@@ -46,7 +88,10 @@ void AWeaponProtoPlayerController::SetupInputComponent()
 		{
 			for (UInputMappingContext* CurrentContext : DefaultMappingContexts)
 			{
-				Subsystem->AddMappingContext(CurrentContext, 0);
+				if (IsValid(CurrentContext))
+				{
+					Subsystem->AddMappingContext(CurrentContext, 0);
+				}
 			}
 
 			// only add these IMCs if we're not using mobile touch input
@@ -54,33 +99,17 @@ void AWeaponProtoPlayerController::SetupInputComponent()
 			{
 				for (UInputMappingContext* CurrentContext : MobileExcludedMappingContexts)
 				{
-					Subsystem->AddMappingContext(CurrentContext, 0);
+					if (IsValid(CurrentContext))
+					{
+						Subsystem->AddMappingContext(CurrentContext, 0);
+					}
 				}
 			}
 		}
 	}
 }
 
-void AWeaponProtoPlayerController::OnPossess(APawn* aPawn)
-{
-	Super::OnPossess(aPawn);
-	if (!IsValid(aPawn)) return;
-	HealthComponent = aPawn->FindComponentByClass<UHealthComponent>();
-	if (!HealthComponent.IsValid()) return;
-	HealthComponent->OnDeath.AddUniqueDynamic(this, &ThisClass::RemoveDefaultIMC);
-}
-
-void AWeaponProtoPlayerController::OnUnPossess()
-{
-	if (HealthComponent.IsValid())
-	{
-		HealthComponent->OnDeath.RemoveDynamic(this, &ThisClass::RemoveDefaultIMC);
-		HealthComponent.Reset();
-	}
-	Super::OnUnPossess();
-}
-
-void AWeaponProtoPlayerController::RemoveDefaultIMC(const FDamageInfo& DamageInfo)
+void AWeaponProtoPlayerController::RemoveDefaultIMC()
 {
 	if (IsLocalPlayerController())
 	{
@@ -98,18 +127,63 @@ void AWeaponProtoPlayerController::RemoveDefaultIMC(const FDamageInfo& DamageInf
 	}
 }
 
-void AWeaponProtoPlayerController::AddDefaultIMC(const FDamageInfo& DamageInfo)
+void AWeaponProtoPlayerController::InitHUD()
 {
-	if (IsLocalPlayerController())
+	if (IsValid(HUDWidget) || !IsValid(HUDWidgetClass)) return;
+	HUDWidget = CreateWidget<UPlayerHUDWidget>(GetWorld(), HUDWidgetClass);
+	if (IsValid(HUDWidget))
 	{
-		// Add Input Mapping Contexts
-		if (UEnhancedInputLocalPlayerSubsystem* Subsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer()))
+		HUDWidget->AddToViewport();
+	}
+	
+}
+
+void AWeaponProtoPlayerController::BindPawnDelegates()
+{
+	if (IsValid(HUDWidget) )
+	{
+		if (HealthComponent.IsValid() && IsValid(HUDWidget->GetHealthWidget()))
 		{
-			for (UInputMappingContext* CurrentContext : DefaultMappingContexts)
-			{
-				Subsystem->AddMappingContext(CurrentContext, 0);
-			}
+			HealthComponent->OnHealthChanged.AddUniqueDynamic(HUDWidget->GetHealthWidget(), &UHealthWidget::OnHealthChanged);
+			HealthComponent->BroadcastHealth();
 		}
+		if (CombatComponent.IsValid() && IsValid(HUDWidget->GetWeaponWidget()))
+		{
+			CombatComponent->OnAmmoChanged.AddUniqueDynamic(HUDWidget->GetWeaponWidget(), &UWeaponWidget::OnAmmoChanged);
+			CombatComponent->OnReload.AddUniqueDynamic(HUDWidget->GetWeaponWidget(), &UWeaponWidget::OnReloading);
+			CombatComponent->BroadcastAmmoChanged();
+			CombatComponent->BroadcastStateChanged();
+		}
+	}
+}
+
+void AWeaponProtoPlayerController::UnbindPawnDelegates()
+{
+	if (IsValid(HUDWidget) )
+	{
+		if (HealthComponent.IsValid() && IsValid(HUDWidget->GetHealthWidget()))
+		{
+			HealthComponent->OnHealthChanged.RemoveDynamic(HUDWidget->GetHealthWidget(), &UHealthWidget::OnHealthChanged);
+			HealthComponent.Reset();
+		}
+		if (CombatComponent.IsValid() && IsValid(HUDWidget->GetWeaponWidget()))
+		{
+			CombatComponent->OnAmmoChanged.RemoveDynamic(HUDWidget->GetWeaponWidget(), &UWeaponWidget::OnAmmoChanged);
+			CombatComponent->OnReload.RemoveDynamic(HUDWidget->GetWeaponWidget(), &UWeaponWidget::OnReloading);
+			CombatComponent.Reset();
+		}
+	}
+}
+
+void AWeaponProtoPlayerController::Death(const FDamageInfo& DamageInfo)
+{
+	RemoveDefaultIMC();
+
+	if (!IsValid(GetWorld())) return;
+	IGameRulesInterface* GameRulesInterface = Cast<IGameRulesInterface>(GetWorld()->GetAuthGameMode());
+	if (GameRulesInterface)
+	{
+		GameRulesInterface->OnPlayerDied(this, DamageInfo);
 	}
 }
 

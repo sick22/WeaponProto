@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
-#include "WeaponTypes.h"
+#include "WeaponProtoTypes.h"
 #include "HealthComponent.generated.h"
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FHealthChanged, float, MaxHealth, float, CurrentHealth);
@@ -25,6 +25,8 @@ public:
 
 	UPROPERTY(BlueprintAssignable)
 	FDeath OnDeath;
+
+	FORCEINLINE void BroadcastHealth() { OnHealthChanged.Broadcast(MaxHealth, CurrentHealth); }
 protected:
 	virtual void BeginPlay() override;
 

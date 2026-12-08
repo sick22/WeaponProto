@@ -13,7 +13,6 @@ class UCameraComponent;
 class UInputAction;
 class UCombatComponent;
 class UHealthComponent;
-class UHealthWidget;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -64,10 +63,6 @@ public:
 
 protected:
 	virtual void BeginPlay() override;
-	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
-
-	virtual void PossessedBy(AController* NewController) override;
-	virtual void UnPossessed() override;
 
 	/** Initialize input action bindings */
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
@@ -78,8 +73,6 @@ protected:
 	/** Called for looking input */
 	void Look(const FInputActionValue& Value);
 
-	void SetupHUD();
-	void ClearHUD();
 	UFUNCTION()
 	void Death(const FDamageInfo& DamageInfo);
 
@@ -90,12 +83,6 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly)
 	TObjectPtr<UHealthComponent> HealthComponent;
-
-	UPROPERTY()
-	TObjectPtr<UHealthWidget> HealthWidget;
-
-	UPROPERTY(EditDefaultsOnly, Category = "HUD|Health")
-	TSubclassOf<UHealthWidget> HUDHealthWidgetClass;
 
 	/** Jump Input Action */
 	UPROPERTY(EditAnywhere, Category = "Input")

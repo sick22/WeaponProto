@@ -64,7 +64,6 @@ void AWeapon::StartFire()
 	bContinueFire = true;
 	if (CanFire()) 
 	{
-		UE_LOG(LogTemp, Warning, TEXT("StartFire"));
 
 		WeaponState = EWeaponState::Firing;
 		float CurrentTime = GetWorld()->GetTimeSeconds();
@@ -91,7 +90,6 @@ void AWeapon::Fire()
 		PauseFire();
 		return;
 	}
-	UE_LOG(LogTemp, Warning, TEXT("Fire"));
 
 	LastFireTime = GetWorld()->GetTimeSeconds();
 	--CurrentAmmo;
@@ -116,7 +114,6 @@ void AWeapon::PauseFire()
 	GetWorldTimerManager().ClearTimer(FireTimerHandle);
 	if (WeaponState == EWeaponState::Firing)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Pause"));
 
 		WeaponState = EWeaponState::Unoccupied;
 	}
@@ -126,7 +123,6 @@ void AWeapon::PauseFire()
 void AWeapon::StopFire()
 {
 	// Fire 강제 종료 
-	UE_LOG(LogTemp, Warning, TEXT("Stop"));
 
 	bContinueFire = false;
 	PauseFire();
@@ -150,14 +146,12 @@ void AWeapon::FinishReload()
 {
 	if (WeaponState != EWeaponState::Reloading) return;
 	int32 TempAmmo = WeaponData->MaxAmmo - CurrentAmmo;
-	UE_LOG(LogTemp, Warning, TEXT("Finished Reload1"));
 
 	CurrentAmmo += FMath::Min(TempAmmo, ReserveAmmo);
 	ReserveAmmo -= FMath::Min(TempAmmo, ReserveAmmo);
 	OnAmmoChanged.Broadcast(CurrentAmmo, ReserveAmmo);
 
 	WeaponState = EWeaponState::Unoccupied;
-	UE_LOG(LogTemp, Warning, TEXT("Reload2"));
 
 	OnReload.Broadcast(WeaponState);
 	if (bContinueFire)

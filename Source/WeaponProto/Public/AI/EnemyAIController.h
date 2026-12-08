@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "AIController.h"
 #include "Perception/AIPerceptionTypes.h"
-#include "WeaponTypes.h"
+#include "WeaponProtoTypes.h"
 #include "EnemyAIController.generated.h"
 
 class UAIPerceptionComponent;

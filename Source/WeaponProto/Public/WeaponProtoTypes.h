@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "WeaponTypes.generated.h"
+#include "WeaponProtoTypes.generated.h"
 
 UENUM(BlueprintType)
 enum class EWeaponState : uint8
@@ -10,6 +10,9 @@ enum class EWeaponState : uint8
 	Firing UMETA(DisplayName = "Firing"),
 	Reloading UMETA(DisplayName = "Reloading")
 };
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FAmmoChanged, int32, CurrentAmmo, int32, ReserveAmmo);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAmmoReload, EWeaponState, WeaponState);
 
 USTRUCT(BlueprintType)
 struct FDamageInfo

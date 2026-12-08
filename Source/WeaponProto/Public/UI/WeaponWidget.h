@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
-#include "WeaponTypes.h"
+#include "WeaponProtoTypes.h"
 #include "WeaponWidget.generated.h"
  
 class UTextBlock;

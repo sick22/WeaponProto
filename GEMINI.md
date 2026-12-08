@@ -8,10 +8,13 @@
    - 사용자가 명시적으로 "네가 수정해 줘"라고 요청하기 전까지는 프로젝트의 소스 코드(`.h`, `.cpp`, `.cs` 등)를 절대 직접 수정(`edit_file`, `write_file`)하지 마세요.
    - 코드 확인 요청 시 `read_file`로만 읽고 피드백을 제공하세요.
 
-2. **과제 및 다음 스텝 제시 시 스포일러 금지 (Think-First Spec)**
-   - 새로운 구현 스텝이나 과제를 제시할 때는 **1) 최종 동작 목표(무엇이 되어야 하는가)**와 **2) 아키텍처 제약 조건**만 간결하게 제시하세요.
-   - 사용자가 스스로 고민해서 설계할 수 있도록, 먼저 힌트를 요청하기 전에는 **구체적인 멤버 변수명, 함수 시그니처, 정답 구현 코드를 미리 알려주지 마세요.**
-   - 사용자가 "힌트 줘", "어떤 함수를 써야 해?", "예시 보여줘"라고 요청하거나 코드 작성 후 리뷰를 요청했을 때만 구체적인 API와 문법을 설명하세요.
+2. **과제 및 다음 스텝 제시 기준 (Guided Think-First Spec)**
+   - 새로운 구현 스텝이나 과제를 제시할 때는 다음 3가지를 함께 제시하세요:
+     1. **최종 동작 목표 (무엇이 되어야 하는가)**
+     2. **아키텍처 제약 조건**
+     3. **방향성 & 핵심 개념/API 힌트**: 앞으로 다루는 영역은 사용자가 사전 지식이나 구현 경험이 없는 주제이므로, 스스로 사고하고 설계할 여지는 충분히 남기되 방향을 잡을 수 있도록 **관련 UE5 프레임워크 클래스의 역할, 참고할 핵심 엔진 API·문법 키워드, 계층 간 책임 분배의 큰 흐름**을 함께 제공하세요.
+   - 단, 생각 없이 그대로 따라 적기만 하면 되는 **완성형 구현 코드나 구체적인 멤버 변수명·함수 시그니처 전체 설계안은 미리 주지 마세요.**
+   - 더 구체적인 문법 예시나 상세 구현 가이드가 필요해 사용자가 요청하거나 코드 리뷰를 요청했을 때만 세부 코드를 설명하세요.
 
 ## 2. 기술 답변 및 코드 리뷰 기준 (UE5 현업 표준)
 
@@ -39,4 +42,6 @@
 - **[완료] 심화 3-A — 플레이어 피격·사망 & 2D HUD 체력바**: `AWeaponProtoCharacter`에 `IHitInterface` 구현 및 `UHealthWidget` 2D HUD 재사용, 사망 시 래그돌 전환·사격 중단, `AWeaponProtoPlayerController`에서 `FindComponentByClass<UHealthComponent>()`로 `OnDeath` 구독 및 IMC 제거.
 - **[완료] 심화 3-B — 적 캐릭터 조립 & 전투 컴포넌트 공용화**: `AEnemy`(`UCombatComponent` + `UHealthComponent` + `UWidgetComponent` + `IHitInterface`), `UCombatComponent` AI 공용화(`StartFire`/`StopFire`/`Reload` 공개, `EndPlay` 스폰 무기 정리, 위젯 널 방어).
 - **[완료] 전반 코드 리뷰 & 표준 리팩토링**: `AWeapon::WeaponSwap()` 상태 복구, `ABarrel` `FTimerDelegate::CreateUObject` 수명 안전화, `UCombatComponent` `Equip(Index)`·`Bind/UnbindWeaponDelegate` 정리, `UHealthComponent` `ApplyDamage`/`OnHealthChanged` 네이밍 표준화.
-- **[진행 중] 심화 3-C — AI Perception + Behavior Tree 전투 루프**: `AEnemyAIController`(`UAISenseConfig_Sight` + `UAISenseConfig_Damage` + `RunBehaviorTree`), `UPatrolComponent::GetPatrolPoint()`, 커스텀 태스크(`UBTTask_FindPatrolPoint`, `UBTTask_FireWeapon`), `Simple Parallel` 기반 추적·사격 병렬 루프, `DetachFromControllerPendingDestroy()` → `OnUnPossess()` 사망 BT 정지 및 `UAISense_Damage::ReportDamageEvent` 피격 반격 구현 완료 → 다중 감각 만료 처리 보완 완료.
+- **[완료] 심화 3-C — AI Perception + Behavior Tree 전투 루프**: `AEnemyAIController`(`UAISenseConfig_Sight` + `UAISenseConfig_Damage` + `RunBehaviorTree`), `UPatrolComponent::GetPatrolPoint()`, 커스텀 태스크(`UBTTask_FindPatrolPoint`, `UBTTask_FireWeapon`), `Simple Parallel` 기반 추적·사격 병렬 루프, `DetachFromControllerPendingDestroy()` → `OnUnPossess()` 사망 BT 정지 및 `UAISense_Damage::ReportDamageEvent` 피격 반격·다중 감각 만료 처리 완료.
+- **[마무리 중] 심화 4-A — 게임 루프 & 플레이어 리스폰 + 영속 대표 HUD**: `IGameRulesInterface` 기반 `PlayerController` → `AWeaponProtoGameMode` 보고(패턴 B) 및 `TWeakObjectPtr<AController>` 지연 `RestartPlayer` 리스폰(사망 중 카메라 회전 유지 후 빙의 해제), `UPlayerHUDWidget`(`BindWidget` 통합)으로 HUD 소유권을 `PlayerController`로 상향, `WeaponTypes.h` 델리게이트 공용화 및 `UCombatComponent` UI 완전 분리·중계 델리게이트(Facade) 전환, `UAIPerceptionSystem::UnregisterSource` 시체 감지 해제 구현 완료 → `InitHUD`/`BindPawnDelegates` 분리, 널 가드 보강 및 재빙의 시 초기 상태 브로드캐스트 마무리 중.
+- **[예정] 심화 4-B — 매치 규칙 · 적 처치 추적 · 중앙 상태 방송 & 결과 UI**: `AGameModeBase`(단일 심판, UI 격리) + `AGameStateBase`(중앙 상태 방송, 패턴 A) 2단계 하이브리드 아키텍처로 남은 적 수·잔여 목숨·승패 판정 및 결과 UI/재시작 구현 예정.

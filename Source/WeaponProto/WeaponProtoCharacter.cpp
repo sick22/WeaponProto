@@ -6,7 +6,6 @@
 #include "Components/CapsuleComponent.h"
 #include "Component/CombatComponent.h"
 #include "Component/HealthComponent.h"
-#include "UI/HealthWidget.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "GameFramework/Controller.h"
@@ -64,27 +63,6 @@ void AWeaponProtoCharacter::BeginPlay()
 	{
 		HealthComponent->OnDeath.AddUniqueDynamic(this, &ThisClass::Death);
 	}
-}
-
-void AWeaponProtoCharacter::EndPlay(const EEndPlayReason::Type EndPlayReason)
-{
-
-	Super::EndPlay(EndPlayReason);
-}
-
-void AWeaponProtoCharacter::PossessedBy(AController * NewController)
-{
-	Super::PossessedBy(NewController);
-
-	if (!IsPlayerControlled()) return;
-	SetupHUD();
-}
-
-void AWeaponProtoCharacter::UnPossessed()
-{
-	ClearHUD();
-
-	Super::UnPossessed();
 }
 
 void AWeaponProtoCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -186,32 +164,18 @@ void AWeaponProtoCharacter::DoJumpEnd()
 	StopJumping();
 }
 
-void AWeaponProtoCharacter::SetupHUD()
-{
-	if (!IsValid(HUDHealthWidgetClass) || !IsValid(HealthComponent)) return;
-	if (IsValid(HealthWidget)) return;
-	HealthWidget = CreateWidget<UHealthWidget>(GetWorld() , HUDHealthWidgetClass);
-	if(!IsValid(HealthWidget)) return;
-	HealthWidget->AddToViewport();
-	HealthComponent->OnHealthChanged.AddUniqueDynamic(HealthWidget, &UHealthWidget::OnHealthChanged);
-}
-
-void AWeaponProtoCharacter::ClearHUD()
-{
-	if (!IsValid(HealthWidget) || !IsValid(HealthComponent)) return;
-	HealthComponent->OnHealthChanged.RemoveDynamic(HealthWidget, &UHealthWidget::OnHealthChanged);
-	HealthWidget->RemoveFromParent();
-	HealthWidget = nullptr;
-
-}
-
 void AWeaponProtoCharacter::Death(const FDamageInfo& DamageInfo)
 {
-	if (IsValid(Combat)) Combat->StopFire();
+	if (IsValid(Combat))
+	{
+		Combat->StopFire();
+	}
+
+	if (!IsValid(GetWorld())) return;
 	UAIPerceptionSystem::GetCurrent(GetWorld())->UnregisterSource(*this);
 	GetCharacterMovement()->DisableMovement();
 	GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	GetMesh()->SetCollisionProfileName(TEXT("Ragdoll"));
 	GetMesh()->SetSimulatePhysics(true);
-
+	SetLifeSpan(5.f);
 }

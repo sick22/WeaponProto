@@ -4,7 +4,6 @@
 #include "Component/CombatComponent.h"
 #include "GameFramework/Character.h"
 #include "EnhancedInputComponent.h"
-#include "UI/WeaponWidget.h"
 #include "Data/WeaponData.h"
 #include "Weapon.h"
 
@@ -23,22 +22,22 @@ void UCombatComponent::BeginPlay()
 	if (OwningCharacter.IsValid())
 	{
 		SpawnInventory();
-		SetupHUD();
+		BindWeaponDelegate();
 	}
 	
 }
 
 void UCombatComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
 {
-	Super::EndPlay(EndPlayReason);
-
-	ClearHUD();
+	UnbindWeaponDelegate();
 	for (AWeapon* Weapon : WeaponInventory)
 	{
 		if (!IsValid(Weapon)) continue;
 		Weapon->Destroy();
 	}
 	WeaponInventory.Empty();
+	CurrentWeapon.Reset();
+	Super::EndPlay(EndPlayReason);
 }
 
 void UCombatComponent::SetupInputComponent(UEnhancedInputComponent* EnhancedInput)
@@ -68,6 +67,16 @@ void UCombatComponent::Reload()
 	CurrentWeapon->Reload();
 }
 
+void UCombatComponent::OnAmmoBroad(int32 CurrentAmmo, int32 ReserveAmmo)
+{
+	OnAmmoChanged.Broadcast(CurrentAmmo, ReserveAmmo);
+}
+
+void UCombatComponent::OnReloadBroad(EWeaponState WeaponState)
+{
+	OnReload.Broadcast(WeaponState);
+}
+
 void UCombatComponent::WeaponSwap()
 {
 	if (WeaponInventory.Num() <= 1) return;
@@ -85,21 +94,35 @@ void UCombatComponent::WeaponSwap()
 
 void UCombatComponent::BindWeaponDelegate()
 {
-	if (!IsValid(WeaponWidget) || !CurrentWeapon.IsValid()) return;
+	if (!CurrentWeapon.IsValid()) return;
 
-	CurrentWeapon->OnAmmoChanged.AddDynamic(WeaponWidget, &UWeaponWidget::OnAmmoChanged);
-	CurrentWeapon->OnReload.AddDynamic(WeaponWidget, &UWeaponWidget::OnReloading);
+	CurrentWeapon->OnAmmoChanged.AddDynamic(this, &ThisClass::OnAmmoBroad);
+	CurrentWeapon->OnReload.AddDynamic(this, &ThisClass::OnReloadBroad);
+	BroadcastAmmoChanged();
+	BroadcastStateChanged();
+
+}
+
+void UCombatComponent::BroadcastAmmoChanged()
+{
+	if (!CurrentWeapon.IsValid()) return;
 
 	CurrentWeapon->BroadcastAmmoChanged();
+}
+
+void UCombatComponent::BroadcastStateChanged()
+{
+	if (!CurrentWeapon.IsValid()) return;
+
 	CurrentWeapon->BroadcastStateChanged();
 }
 
 void UCombatComponent::UnbindWeaponDelegate()
 {
-	if (IsValid(WeaponWidget) && CurrentWeapon.IsValid())
+	if (CurrentWeapon.IsValid())
 	{
-		CurrentWeapon->OnAmmoChanged.RemoveDynamic(WeaponWidget, &UWeaponWidget::OnAmmoChanged);
-		CurrentWeapon->OnReload.RemoveDynamic(WeaponWidget, &UWeaponWidget::OnReloading);
+		CurrentWeapon->OnAmmoChanged.RemoveDynamic(this, &ThisClass::OnAmmoBroad);
+		CurrentWeapon->OnReload.RemoveDynamic(this, &ThisClass::OnReloadBroad);
 	}
 
 }
@@ -146,27 +169,4 @@ void UCombatComponent::Equip(int32 index)
 	{
 		CurrentWeapon->SetActorHiddenInGame(false);
 	}
-}
-
-void UCombatComponent::SetupHUD()
-{
-	if (!CurrentWeapon.IsValid() || !IsValid(HUDWidgetClass) || !OwningCharacter->IsPlayerControlled()) return;
-
-	WeaponWidget = CreateWidget<UWeaponWidget>(GetWorld(), HUDWidgetClass);
-	if (IsValid(WeaponWidget)) 
-	{
-		WeaponWidget->AddToViewport();
-		BindWeaponDelegate();
-	}
-}
-
-void UCombatComponent::ClearHUD()
-{
-	if (IsValid(WeaponWidget))
-	{
-		WeaponWidget->RemoveFromParent();
-		UnbindWeaponDelegate();
-		WeaponWidget = nullptr;
-	}
-	CurrentWeapon.Reset();
 }
