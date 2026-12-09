@@ -2,22 +2,30 @@
 
 
 #include "WeaponProtoPlayerController.h"
-#include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
+#include "EnhancedInputSubsystems.h"
 #include "InputMappingContext.h"
-#include "Blueprint/UserWidget.h"
-#include "WeaponProto.h"
 #include "Component/HealthComponent.h"
 #include "Component/CombatComponent.h"
+#include "Widgets/Input/SVirtualJoystick.h"
+#include "Blueprint/UserWidget.h"
 #include "UI/PlayerHUDWidget.h"
 #include "UI/HealthWidget.h"
 #include "UI/WeaponWidget.h"
+#include "UI/MatchInfoWidget.h"
+#include "UI/MatchResultWidget.h"
+#include "WeaponProto.h"
+#include "WeaponProtoGameState.h"
 #include "Interfaces/GameRulesInterface.h"
-#include "Widgets/Input/SVirtualJoystick.h"
 
 void AWeaponProtoPlayerController::BeginPlay()
 {
 	Super::BeginPlay();
+
+	if (IsValid(GetWorld()) && IsValid(GetWorld()->GetGameState<AWeaponProtoGameState>()))
+	{
+		GetWorld()->GetGameState<AWeaponProtoGameState>()->OnMatchStateChanged.AddDynamic(this, &ThisClass::OnMatchStateChanged);
+	}
 
 	// only spawn touch controls on local player controllers
 	if (IsLocalPlayerController())
@@ -129,13 +137,31 @@ void AWeaponProtoPlayerController::RemoveDefaultIMC()
 
 void AWeaponProtoPlayerController::InitHUD()
 {
-	if (IsValid(HUDWidget) || !IsValid(HUDWidgetClass)) return;
+	if (!IsLocalPlayerController() || IsValid(HUDWidget) || !IsValid(HUDWidgetClass)) return;
 	HUDWidget = CreateWidget<UPlayerHUDWidget>(GetWorld(), HUDWidgetClass);
 	if (IsValid(HUDWidget))
 	{
 		HUDWidget->AddToViewport();
+
+		if (IsValid(HUDWidget->GetMatchInfoWidget()) && IsValid(GetWorld()) && IsValid(GetWorld()->GetGameState<AWeaponProtoGameState>()))
+		{
+			if (AWeaponProtoGameState* State = GetWorld()->GetGameState<AWeaponProtoGameState>())
+			{
+				State->OnRemainingEnemiesChanged.AddDynamic
+				(
+					HUDWidget->GetMatchInfoWidget(),
+					&UMatchInfoWidget::OnRemainingEnemiesChanged
+				);
+
+				State->OnRemainingLivesChanged.AddDynamic
+				(
+					HUDWidget->GetMatchInfoWidget(),
+					&UMatchInfoWidget::OnRemainingLivesChanged
+				);
+				State->BroadcastMatchInfo();
+			}	
+		}
 	}
-	
 }
 
 void AWeaponProtoPlayerController::BindPawnDelegates()
@@ -164,15 +190,15 @@ void AWeaponProtoPlayerController::UnbindPawnDelegates()
 		if (HealthComponent.IsValid() && IsValid(HUDWidget->GetHealthWidget()))
 		{
 			HealthComponent->OnHealthChanged.RemoveDynamic(HUDWidget->GetHealthWidget(), &UHealthWidget::OnHealthChanged);
-			HealthComponent.Reset();
 		}
 		if (CombatComponent.IsValid() && IsValid(HUDWidget->GetWeaponWidget()))
 		{
 			CombatComponent->OnAmmoChanged.RemoveDynamic(HUDWidget->GetWeaponWidget(), &UWeaponWidget::OnAmmoChanged);
 			CombatComponent->OnReload.RemoveDynamic(HUDWidget->GetWeaponWidget(), &UWeaponWidget::OnReloading);
-			CombatComponent.Reset();
 		}
 	}
+	HealthComponent.Reset();
+	CombatComponent.Reset();
 }
 
 void AWeaponProtoPlayerController::Death(const FDamageInfo& DamageInfo)
@@ -185,6 +211,20 @@ void AWeaponProtoPlayerController::Death(const FDamageInfo& DamageInfo)
 	{
 		GameRulesInterface->OnPlayerDied(this, DamageInfo);
 	}
+}
+
+void AWeaponProtoPlayerController::OnMatchStateChanged(EMatchState MatchState)
+{
+	if (!IsLocalPlayerController() || IsValid(MatchResultWidget)) return;
+	RemoveDefaultIMC();
+	if (CombatComponent.IsValid())
+	{
+		CombatComponent->StopFire();
+	}
+	MatchResultWidget = CreateWidget<UMatchResultWidget>(this, MatchResultWidgetClass);
+	if (!IsValid(MatchResultWidget)) return;
+	MatchResultWidget->AddToViewport();
+	MatchResultWidget->OnMatchResult(MatchState);
 }
 
 bool AWeaponProtoPlayerController::ShouldUseTouchControls() const

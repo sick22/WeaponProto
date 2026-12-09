@@ -9,6 +9,7 @@
 #include "Components/WidgetComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Perception/AISense_Damage.h"
+#include "Interfaces/GameRulesInterface.h"
 #include "UI/HealthWidget.h"
 
 AEnemy::AEnemy()
@@ -27,6 +28,13 @@ void AEnemy::BeginPlay()
 {
 	Super::BeginPlay();
 	
+	if (!IsValid(GetWorld())) return;
+	IGameRulesInterface* GameRulesInterface = Cast<IGameRulesInterface>(GetWorld()->GetAuthGameMode());
+	if (GameRulesInterface)
+	{
+		GameRulesInterface->OnEnemySpawned();
+	}
+
 	SetupUI();
 	if (!IsValid(HealthComponent)) return;
 	HealthComponent->OnDeath.AddDynamic(this, &ThisClass::Death);
@@ -69,6 +77,14 @@ void AEnemy::Death(const FDamageInfo& DamageInfo)
 	if (IsValid(Combat))
 	{
  		Combat->StopFire();
+	}
+	if (IsValid(GetWorld()))
+	{
+		IGameRulesInterface* GameRulesInterface = Cast<IGameRulesInterface>(GetWorld()->GetAuthGameMode());
+		if (GameRulesInterface)
+		{
+			GameRulesInterface->OnEnemyDied();
+		}
 	}
 	DetachFromControllerPendingDestroy();
 	GetCharacterMovement()->DisableMovement();

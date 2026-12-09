@@ -4,6 +4,14 @@
 #include "WeaponProtoTypes.generated.h"
 
 UENUM(BlueprintType)
+enum class EMatchState : uint8
+{
+	InProgress UMETA(DisplayName = "InProgress"),
+	Victory UMETA(DisplayName = "Victory"),
+	Defeat UMETA(DisplayName = "Defeat")
+};
+
+UENUM(BlueprintType)
 enum class EWeaponState : uint8
 {
 	Unoccupied UMETA(DisplayName = "Unoccupied"),
@@ -13,6 +21,7 @@ enum class EWeaponState : uint8
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FAmmoChanged, int32, CurrentAmmo, int32, ReserveAmmo);
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FAmmoReload, EWeaponState, WeaponState);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FMatchStateChanged, EMatchState, MatchState);
 
 USTRUCT(BlueprintType)
 struct FDamageInfo

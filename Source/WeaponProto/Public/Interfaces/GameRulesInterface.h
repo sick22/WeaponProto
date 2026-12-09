@@ -24,4 +24,6 @@ class WEAPONPROTO_API IGameRulesInterface
 public:
 
 	virtual void OnPlayerDied(AController* TargetController ,const FDamageInfo& DamageInfo) = 0;
+	virtual void OnEnemyDied() = 0;
+	virtual void OnEnemySpawned() = 0;
 };

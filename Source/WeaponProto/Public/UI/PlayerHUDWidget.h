@@ -8,6 +8,7 @@
 
 class UWeaponWidget;
 class UHealthWidget;
+class UMatchInfoWidget;
 
 UCLASS()
 class WEAPONPROTO_API UPlayerHUDWidget : public UUserWidget
@@ -17,6 +18,7 @@ class WEAPONPROTO_API UPlayerHUDWidget : public UUserWidget
 public: 
 	FORCEINLINE UWeaponWidget* GetWeaponWidget() const { return WeaponWidget; }
 	FORCEINLINE UHealthWidget* GetHealthWidget() const { return HealthWidget; }
+	FORCEINLINE UMatchInfoWidget* GetMatchInfoWidget() const { return MatchInfoWidget; }
 
 protected:
 	UPROPERTY(meta = (BindWidget))
@@ -24,4 +26,8 @@ protected:
 
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UHealthWidget> HealthWidget;
+
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UMatchInfoWidget> MatchInfoWidget;
+
 };

@@ -12,6 +12,7 @@ class UUserWidget;
 class UHealthComponent;
 class UCombatComponent;
 class UPlayerHUDWidget;
+class UMatchResultWidget;
 /**
  *  Basic PlayerController class for a third person game
  *  Manages input mappings
@@ -25,6 +26,9 @@ protected:
 
 	UFUNCTION()
 	void Death(const FDamageInfo& DamageInfo);
+
+	UFUNCTION()
+	void OnMatchStateChanged(EMatchState MatchState);
 
 	/** Gameplay initialization */
 	virtual void BeginPlay() override;
@@ -63,6 +67,13 @@ protected:
 
 	UPROPERTY(EditDefaultsOnly, Category = "UI|HUD")
 	TSubclassOf<UPlayerHUDWidget> HUDWidgetClass;
+
+	UPROPERTY()
+	TObjectPtr<UMatchResultWidget> MatchResultWidget;
+
+	UPROPERTY(EditDefaultsOnly, Category = "UI")
+	TSubclassOf<UMatchResultWidget> MatchResultWidgetClass;
+
 
 	//Components for HUD 
 	UPROPERTY()
