@@ -19,11 +19,12 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
-	UPROPERTY(EditInstanceOnly, Category = "Patrol")
+	UPROPERTY(EditAnywhere, Category = "Patrol")
 	TArray<TObjectPtr<AActor>> PatrolPoints;
 
 	UPROPERTY(VisibleInstanceOnly, Category = "Patrol")
 	TWeakObjectPtr<AActor> PatrolPoint;
 
-
+	UPROPERTY(EditAnywhere, Category = "Patrol")
+	float PatrolRadius = 1000.f;
 };
