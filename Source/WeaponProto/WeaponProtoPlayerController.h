@@ -30,6 +30,11 @@ protected:
 	UFUNCTION()
 	void OnMatchStateChanged(EMatchState MatchState);
 
+	void SetUIInputMode(EMatchState MatchState);
+	
+	UFUNCTION()
+	void HandleRestartRequested();
+
 	/** Gameplay initialization */
 	virtual void BeginPlay() override;
 	/** Input mapping context setup */
@@ -46,6 +51,7 @@ protected:
 	//Setup Delegates for HUD
 	void BindPawnDelegates();
 	void UnbindPawnDelegates();
+	void BindGameStateDelegates();
 	/** Returns true if the player should use UMG touch controls */
 	bool ShouldUseTouchControls() const;
 

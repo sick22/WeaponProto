@@ -7,8 +7,8 @@
 #include "WeaponProtoTypes.h"
 #include "WeaponProtoGameState.generated.h"
 
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FMatchStateChange, EMatchState, CurrentMatchState);
-DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FEnemiesChanged, int32, RemainingEnemis);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FEnemiesChanged, int32, DeadEnemies, int32, MaxEnemies);
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(FWaveChanged, int32, CurrentWave , int32,MaxWave );
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FLivesChanged, int32, RemainingLives);
 
 UCLASS()
@@ -19,11 +19,14 @@ class WEAPONPROTO_API AWeaponProtoGameState : public AGameStateBase
 public:
 	FORCEINLINE EMatchState GetMatchState() const { return CurrentMatchState; }
 	FORCEINLINE int32 GetRemainingLives() const { return RemainingLives; }
-	FORCEINLINE int32 GetRemainingEnemies() const { return RemainingEnemies; }
+	FORCEINLINE int32 GetDeadEnemies() const { return DeadEnemies; }
 
 	void SetMatchState(EMatchState MatchState);
 	void SetRemainingLives(int32 Lives);
-	void SetRemainingEnemies(int32 Enemies);
+	void SetDeadEnemies(int32 InCount);
+	void SetMaxEnemies(int32 InCount);
+	void SetMaxWave(int32 InCount);
+	void SetCurrentWave(int32 InCount);
 
 	//Delegates
 	UPROPERTY(BlueprintAssignable)
@@ -33,7 +36,11 @@ public:
 	FEnemiesChanged OnRemainingEnemiesChanged;
 
 	UPROPERTY(BlueprintAssignable)
+	FWaveChanged OnWaveChanged;
+
+	UPROPERTY(BlueprintAssignable)
 	FLivesChanged OnRemainingLivesChanged;
+
 
 	void BroadcastMatchInfo();
 protected:
@@ -45,6 +52,14 @@ protected:
 	int32 RemainingLives = 0;
 
 	UPROPERTY(VisibleInstanceOnly, BlueprintReadOnly)
-	int32 RemainingEnemies = 0;
+	int32 DeadEnemies = 0;
 
+	UPROPERTY(VisibleInstanceOnly)
+	int32 MaxEnemies = 0;
+
+	UPROPERTY(VisibleInstanceOnly)
+	int32 MaxWave = 0;
+
+	UPROPERTY(VisibleInstanceOnly)
+	int32 CurrentWave = 0;
 };

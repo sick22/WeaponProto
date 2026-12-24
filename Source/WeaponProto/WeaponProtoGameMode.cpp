@@ -3,6 +3,8 @@
 #include "WeaponProtoGameMode.h"
 #include "TimerManager.h"
 #include "WeaponProtoGameState.h"
+#include "Subsystems/WaveSubsystem.h"
+#include "Data/WaveData.h"
 #include "WeaponProtoTypes.h"
 
 AWeaponProtoGameMode::AWeaponProtoGameMode()
@@ -14,77 +16,114 @@ void AWeaponProtoGameMode::InitGameState()
 {
 	Super::InitGameState();
 
-	if (!IsValid(GetGameState<AWeaponProtoGameState>())) return;
 	ProtoGameState = GetGameState<AWeaponProtoGameState>();
 	if (!ProtoGameState.IsValid()) return;
 	ProtoGameState->SetMatchState(EMatchState::InProgress);
-	ProtoGameState->SetRemainingLives(RemainingLives);
+	ProtoGameState->SetRemainingLives(MaxLives);
+}
+
+void AWeaponProtoGameMode::StartPlay()
+{
+	Super::StartPlay();
+	if (IsValid(WaveDataAsset) && ProtoGameState.IsValid())
+	{
+		ProtoGameState->SetMaxWave(WaveDataAsset->GetTotalWaveCount());
+		CurrentWaveIndex = 0;
+	}
+	StartNextWave();
+}
+
+void AWeaponProtoGameMode::StartNextWave()
+{
+	if (!ProtoGameState.IsValid() || !IsValid(WaveDataAsset))return;
+	
+	const FWaveInfo* WaveInfo = WaveDataAsset->GetWaveInfo(CurrentWaveIndex);
+
+	if (!WaveInfo) return;
+	UE_LOG(LogTemp, Log, TEXT("Start"));
+	MaxEnemies = WaveInfo->EnemyCount;
+	ProtoGameState->SetMaxEnemies(MaxEnemies);
+	ProtoGameState->SetCurrentWave(CurrentWaveIndex);
+	ProtoGameState->SetDeadEnemies(0);
+	if (UWaveSubsystem* WaveSub = UWorld::GetSubsystem<UWaveSubsystem>(GetWorld()))
+	{
+		WaveSub->NextWave(*WaveInfo);
+	}
+}
+
+void AWeaponProtoGameMode::WaveClear()
+{
+	if (!ProtoGameState.IsValid() || !IsValid(WaveDataAsset))return;
+	CurrentWaveIndex++;
+
+	const FWaveInfo* WaveInfo = WaveDataAsset->GetWaveInfo(CurrentWaveIndex);
+	UE_LOG(LogTemp, Log, TEXT("Clear"));
+
+	if (!WaveInfo)
+	{
+		UE_LOG(LogTemp, Log, TEXT("Victory"));
+
+		ProtoGameState->SetMatchState(EMatchState::Victory);
+		GetWorldTimerManager().ClearTimer(RespawnTimerHandle);
+		return;
+	}
+	ProtoGameState->SetCurrentWave(CurrentWaveIndex);
+	GetWorldTimerManager().SetTimer(WaveDelayTimerHandle, this, &ThisClass::StartNextWave, WaveInfo->WaveDelay, false);
 }
 
 void AWeaponProtoGameMode::OnPlayerDied(AController* TargetController, const FDamageInfo& DamageInfo)
 {
-	if (!IsValid(TargetController) || !ProtoGameState.IsValid()) return;
+	if (!IsMatchInProgress() || !IsValid(TargetController)) return;
 
-	if (ProtoGameState->GetMatchState() == EMatchState::InProgress)
+	ProtoGameState->SetRemainingLives(ProtoGameState->GetRemainingLives() - 1);
+	if (ProtoGameState->GetRemainingLives() <= 0)
 	{
-		int32 Lives = ProtoGameState->GetRemainingLives();
-		ProtoGameState->SetRemainingLives(FMath::Max(0, Lives - 1));
-		if (Lives - 1 <= 0)
-		{
-			ProtoGameState->SetMatchState(EMatchState::Defeat);
-		}
-		else
-		{
-			FTimerDelegate TimerDelegate = FTimerDelegate::CreateWeakLambda
-				(
-					this,
-					[this, WeakTarget = TWeakObjectPtr<AController>(TargetController)]()
-					{
-						if (WeakTarget.IsValid())
-						{
-							Respawn(WeakTarget.Get());
-						}
-					}
-				);
-
-				GetWorldTimerManager().SetTimer(RespawnTimerHandle,TimerDelegate, RespawnDelay, false);
-		}
+		ProtoGameState->SetMatchState(EMatchState::Defeat);
+		GetWorldTimerManager().ClearTimer(RespawnTimerHandle);
+		GetWorldTimerManager().ClearTimer(WaveDelayTimerHandle);
 	}
-
+	else
+	{
+		ScheduleRespawn(TargetController);
+	}
 }
 
 void AWeaponProtoGameMode::OnEnemySpawned()
 {
-	if (!ProtoGameState.IsValid()) return;
-
-	if (ProtoGameState->GetMatchState() == EMatchState::InProgress)
-	{
-		int32 Enemis = ProtoGameState->GetRemainingEnemies();
-		ProtoGameState->SetRemainingEnemies(Enemis + 1);
-	}
-
+	if (!IsMatchInProgress()) return;
+	
 }
 
 void AWeaponProtoGameMode::OnEnemyDied()
 {
-	if (!ProtoGameState.IsValid()) return;
+	if (!IsMatchInProgress()) return;
 
-	if (ProtoGameState->GetMatchState() == EMatchState::InProgress)
+	ProtoGameState->SetDeadEnemies(ProtoGameState->GetDeadEnemies() + 1);
+	if (ProtoGameState->GetDeadEnemies() >= MaxEnemies)
 	{
-		int32 Enemis = ProtoGameState->GetRemainingEnemies();
-		ProtoGameState->SetRemainingEnemies(FMath::Max(0, Enemis - 1));
-		if (Enemis - 1 <= 0)
-		{
-			ProtoGameState->SetMatchState(EMatchState::Victory);
-			GetWorldTimerManager().ClearTimer(RespawnTimerHandle);
-		}
-
+		WaveClear();
 	}
+}
+
+void AWeaponProtoGameMode::ScheduleRespawn(AController* TargetController)
+{
+	FTimerDelegate TimerDelegate = FTimerDelegate::CreateWeakLambda
+	(
+		this,
+		[this, WeakTarget = TWeakObjectPtr<AController>(TargetController)]()
+		{
+			if (WeakTarget.IsValid())
+			{
+				Respawn(WeakTarget.Get());
+			}
+		}
+	);
+	GetWorldTimerManager().SetTimer(RespawnTimerHandle, TimerDelegate, RespawnDelay, false);
 }
 
 void AWeaponProtoGameMode::Respawn(AController* TargetController)
 {
-	if (!IsValid(TargetController) || ProtoGameState->GetMatchState() != EMatchState::InProgress) return;
+	if (!IsValid(TargetController) || !ProtoGameState.IsValid() || !IsMatchInProgress()) return;
 	if (IsValid(TargetController->GetPawn()))
 	{
 		TargetController->GetPawn()->DetachFromControllerPendingDestroy();
@@ -92,3 +131,8 @@ void AWeaponProtoGameMode::Respawn(AController* TargetController)
 	AGameModeBase::RestartPlayer(TargetController);
 }
 
+bool AWeaponProtoGameMode::IsMatchInProgress() const
+{
+	return ProtoGameState.IsValid() && ProtoGameState->GetMatchState() == EMatchState::InProgress;
+
+}

@@ -7,6 +7,8 @@
 #include "WeaponProtoTypes.h"
 #include "MatchResultWidget.generated.h"
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnRestartClicked);
+
 class UTextBlock;
 class UButton;
 
@@ -19,7 +21,14 @@ public:
 	UFUNCTION()
 	void OnMatchResult(EMatchState MatchState);
 
+	UPROPERTY(BlueprintAssignable)
+	FOnRestartClicked OnRestartClicked;
+
 protected:
+	UFUNCTION()
+	void OnButtonClicked();
+
+	virtual void NativeOnInitialized() override;
 
 	UPROPERTY(BlueprintReadOnly, meta = (BindWidget))
 	TObjectPtr<UTextBlock> ResultText;

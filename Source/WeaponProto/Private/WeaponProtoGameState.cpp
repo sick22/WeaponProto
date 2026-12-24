@@ -16,20 +16,45 @@ void AWeaponProtoGameState::SetMatchState(EMatchState MatchState)
 
 void AWeaponProtoGameState::SetRemainingLives(int32 Lives)
 {
-	if (RemainingLives == Lives) return;
-	RemainingLives = Lives;
-	OnRemainingLivesChanged.Broadcast(Lives);
+	const int32 CurrentLives = FMath::Max(0, Lives);
+	if (RemainingLives == CurrentLives) return;
+	RemainingLives = CurrentLives;
+	OnRemainingLivesChanged.Broadcast(RemainingLives);
 }
 
-void AWeaponProtoGameState::SetRemainingEnemies(int32 Enemies)
+void AWeaponProtoGameState::SetDeadEnemies(int32 InCount)
 {
-	if (RemainingEnemies == Enemies);
-	RemainingEnemies = Enemies;
-	OnRemainingEnemiesChanged.Broadcast(Enemies);
+	const int32 NewNum = FMath::Max(0, InCount);
+	if (DeadEnemies == NewNum) return;
+	DeadEnemies = NewNum;
+	OnRemainingEnemiesChanged.Broadcast(DeadEnemies, MaxEnemies);
+}
+
+void AWeaponProtoGameState::SetMaxEnemies(int32 InCount)
+{
+	const int32 NewNum = FMath::Max(0, InCount);
+	if (MaxEnemies == NewNum) return;
+	MaxEnemies = NewNum;
+	OnRemainingEnemiesChanged.Broadcast(DeadEnemies, MaxEnemies);
+}
+
+void AWeaponProtoGameState::SetMaxWave(int32 InCount)
+{
+	MaxWave = FMath::Max(0, InCount);
+	OnWaveChanged.Broadcast(CurrentWave + 1, MaxWave);
+}
+
+void AWeaponProtoGameState::SetCurrentWave(int32 InCount)
+{
+	const int32 NewNum = FMath::Max(0, InCount);
+	if (CurrentWave == NewNum) return;
+	CurrentWave = NewNum;
+	OnWaveChanged.Broadcast(CurrentWave + 1, MaxWave);
 }
 
 void AWeaponProtoGameState::BroadcastMatchInfo()
 {
 	OnRemainingLivesChanged.Broadcast(RemainingLives);
-	OnRemainingEnemiesChanged.Broadcast(RemainingEnemies);
+	OnRemainingEnemiesChanged.Broadcast(DeadEnemies, MaxEnemies);
+	OnWaveChanged.Broadcast(CurrentWave + 1, MaxWave);
 }

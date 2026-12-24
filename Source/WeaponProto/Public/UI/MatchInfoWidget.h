@@ -15,7 +15,11 @@ class WEAPONPROTO_API UMatchInfoWidget : public UUserWidget
 	
 public:
 	UFUNCTION()
-	void OnRemainingEnemiesChanged(int32 Enemies);
+	void OnRemainingEnemiesChanged(int32 DeadEnemies, int32 MaxEnemies);
+
+	UFUNCTION()
+	void OnWaveChanged(int32 CurrentWave, int32 MaxWave);
+
 	UFUNCTION()
 	void OnRemainingLivesChanged(int32 Lives);
 
@@ -23,6 +27,15 @@ protected:
 
 	UPROPERTY(BlueprintReadWrite, meta = (BindWidget))
 	TObjectPtr<UTextBlock> EnemiesText;
+
+	UPROPERTY(BlueprintReadWrite, meta = (BindWidget))
+	TObjectPtr<UTextBlock> MaxEnemiesText;
+
+	UPROPERTY(BlueprintReadWrite, meta = (BindWidget))
+	TObjectPtr<UTextBlock> MaxWaveText;
+
+	UPROPERTY(BlueprintReadWrite, meta = (BindWidget))
+	TObjectPtr<UTextBlock> CurrentWaveText;
 
 	UPROPERTY(BlueprintReadWrite, meta = (BindWidget))
 	TObjectPtr<UTextBlock> LivesText;

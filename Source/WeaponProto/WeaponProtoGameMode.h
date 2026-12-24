@@ -8,6 +8,7 @@
 #include "WeaponProtoGameMode.generated.h"
 
 class AWeaponProtoGameState;
+class UWaveData;
 
 UCLASS(abstract)
 class AWeaponProtoGameMode : public AGameModeBase, public IGameRulesInterface
@@ -28,17 +29,29 @@ public:
 protected:
 
 	virtual void InitGameState() override;
+	virtual void StartPlay() override;
+	void StartNextWave();
+	void WaveClear();
+	void ScheduleRespawn(AController* TargetController);
 
 	UPROPERTY(EditDefaultsOnly)
 	float RespawnDelay = 3.f;
 
 	UPROPERTY(EditDefaultsOnly, Category = "Stats")
-	int32 RemainingLives = 3;
+	int32 MaxLives = 3;
+
+	int32 CurrentWaveIndex = INDEX_NONE;
+	int32 MaxEnemies = 0;
 
 	UPROPERTY()
 	TWeakObjectPtr<AWeaponProtoGameState> ProtoGameState;
 
+	UPROPERTY(EditDefaultsOnly, Category = "DataAsset")
+	TObjectPtr<UWaveData> WaveDataAsset;
+
 	FTimerHandle RespawnTimerHandle;
+	FTimerHandle WaveDelayTimerHandle;
+	bool IsMatchInProgress() const;
 };
 
 
